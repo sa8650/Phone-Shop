@@ -6,7 +6,7 @@ The shop can sell new and certified pre-owned devices, take bKash, Nagad, Rocket
 
 ---
 
-## What is in the box.
+## What is in the box
 
 **Storefront**
 
