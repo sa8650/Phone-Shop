@@ -1,0 +1,146 @@
+{
+ "shop": {
+  "business": {
+   "legalName": "",
+   "address": "",
+   "phone": "",
+   "supportEmail": "",
+   "openingHours": "",
+   "serviceHours": "",
+   "tradeLicense": "",
+   "binVat": ""
+  },
+  "pricing": {
+   "currencyCode": "BDT",
+   "currencySymbol": "\u09f3",
+   "decimals": 0,
+   "taxEnabled": false,
+   "taxLabel": "VAT",
+   "taxPercent": 0,
+   "taxIncluded": true
+  },
+  "payments": {
+   "cod": {
+    "enabled": true,
+    "instructions": "",
+    "advanceMode": "custom",
+    "advanceAmount": 200000,
+    "codFee": 0
+   },
+   "bkash": {
+    "enabled": true,
+    "instructions": "Send the money, then enter the transaction ID.",
+    "accountNumber": "01712345678",
+    "accountType": "Personal"
+   },
+   "nagad": {
+    "enabled": false,
+    "instructions": "",
+    "accountNumber": "",
+    "accountType": "Personal"
+   },
+   "rocket": {
+    "enabled": false,
+    "instructions": "",
+    "accountNumber": "",
+    "accountType": "Personal"
+   },
+   "bank": {
+    "enabled": false,
+    "instructions": "",
+    "bankName": "",
+    "accountName": "",
+    "accountNumber": "",
+    "branch": "",
+    "routingNumber": ""
+   },
+   "partialAdvanceMinPercent": 20,
+   "verificationNote": "Send the money, then enter the transaction ID. We check it before the order moves on.",
+   "allowCustomerPaymentProof": true
+  },
+  "delivery": {
+   "pickupEnabled": true,
+   "pickupLocation": "",
+   "pickupHours": "",
+   "pickupInstructions": "",
+   "estimateMinDays": 1,
+   "estimateMaxDays": 4,
+   "courierInstructions": ""
+  },
+  "inventory": {
+   "lowStockThreshold": 3,
+   "reserveOnOrder": true,
+   "outOfStockBehavior": "show",
+   "allowBackorder": false
+  },
+  "orders": {
+   "orderPrefix": "VL",
+   "invoicePrefix": "INV",
+   "nextInvoiceNumber": 1001,
+   "invoiceNote": "Thank you for shopping with us.",
+   "packingSlipNote": "",
+   "autoCancelUnpaidHours": 0,
+   "allowCustomerCancel": true,
+   "confirmCodAutomatically": false
+  },
+  "afterSales": {
+   "newWarrantyMonths": 12,
+   "usedWarrantyDays": 30,
+   "accessoryWarrantyDays": 30,
+   "returnWindowDays": 7,
+   "allowChangeOfMind": true,
+   "replacementWithinDays": 3,
+   "refundMethod": "bKash, Nagad, Rocket or bank transfer, or cash for a store pickup order.",
+   "warrantyClaimInstructions": "Contact us with the order number and a description of the fault. Bring or send the item to the shop for inspection."
+  },
+  "policyNotes": {
+   "delivery": "Delivered by courier across Bangladesh. The fee and the estimate for your district are shown at checkout.",
+   "payment": "Cash on delivery, or pay in advance with bKash, Nagad, Rocket or bank transfer. Advance payments are checked by our team.",
+   "warranty": "Every new product carries its manufacturer warranty. Used devices carry the shop warranty written on the product page.",
+   "returns": "Tell us within the return period from the day the parcel arrives, with the item unused and in its packaging.",
+   "service": "Our team answers messages from the shop, the order page and the contact form."
+  }
+ },
+ "zones": [
+  {
+   "id": "zon_default_dhaka",
+   "name": "Dhaka city",
+   "division": "Dhaka",
+   "district": "Dhaka",
+   "fee_minor": 6000,
+   "free_over_minor": 50000000,
+   "min_days": 1,
+   "max_days": 2,
+   "instructions": "Delivered by our own rider inside Dhaka city.",
+   "position": 1,
+   "is_active": 1
+  },
+  {
+   "id": "zon_default_elsewhere",
+   "name": "Everywhere else",
+   "division": "",
+   "district": "",
+   "fee_minor": 12000,
+   "free_over_minor": null,
+   "min_days": 2,
+   "max_days": 5,
+   "instructions": "Sent by courier to all 64 districts.",
+   "position": 2,
+   "is_active": 1
+  },
+  {
+   "id": "zon_t19hzmqp688f4w3jyrdmwx",
+   "name": "Chattogram",
+   "division": "",
+   "district": "Chattogram",
+   "fee_minor": 10000,
+   "free_over_minor": null,
+   "min_days": 2,
+   "max_days": 4,
+   "instructions": "",
+   "position": 3,
+   "is_active": 1
+  }
+ ],
+ "pendingMigrations": []
+}
