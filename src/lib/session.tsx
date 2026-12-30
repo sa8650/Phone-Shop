@@ -87,7 +87,7 @@ const FALLBACK_SITE: SessionData["site"] = withSiteName(overlay({
   name: "Voltra", tagline: "Phones, laptops and gadgets, new and certified pre-owned", logo: null, favicon: null, appIcon: null,
   colors: { brand: "#1f3cff", accent: "#c9f24d", ink: "#0d1014", paper: "#f7f7f4", radius: 14 },
   headerLayout: "split", footerTone: "dark", showConditionBadges: true,
-  navigation: { header: [], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink", position: 0 } },
+  navigation: { header: [], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink" } },
   seo: { defaultTitle: "", defaultDescription: "", allowIndexing: true, titleSuffix: "" },
   general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true, emailVerificationRequired: true },
 } as SessionData["site"], BOOT.site));

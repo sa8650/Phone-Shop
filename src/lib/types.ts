@@ -14,7 +14,7 @@ export interface PublicSite {
   name: string; tagline: string; logo: string | null; favicon: string | null; appIcon: string | null;
   colors: { brand: string; accent: string; ink: string; paper: string; radius: number };
   headerLayout: "split" | "centered"; footerTone: "dark" | "light"; showConditionBadges: boolean;
-  navigation: { header: NavLink[]; footer: NavLink[]; announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent"; position: number } };
+  navigation: { header: NavLink[]; footer: NavLink[]; announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } };
   seo: { defaultTitle: string; defaultDescription: string; allowIndexing: boolean; titleSuffix: string };
   general: { maintenanceMode: boolean; maintenanceMessage: string; signupEnabled: boolean; emailVerificationRequired: boolean };
 }

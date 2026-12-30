@@ -76,10 +76,10 @@ The shop name cannot be saved blank, and the server refuses it with a message on
 
 ### The announcement bar has disappeared or shows old words
 
-1. It has one editor: **Banners → Announcement bar**. Site Settings shows its state read-only and links to that screen, so saving Site Settings cannot overwrite the bar with stale text.
+1. It has one editor: **Homepage → Announcement bar**. Site Settings shows its state read-only and links to that screen, so saving Site Settings cannot overwrite the bar with stale text.
 2. A bar switched on with no text is refused, because it would publish an invisible line. Either write the text or switch it off.
 3. The link takes a shop path such as `/shop` or a full `https://` address. A blank link sends the whole bar to the shop.
-4. Display order `0` shows the bar above the header on every storefront page (never in the console); `1` or more shows it after that many homepage sections.
+4. It appears above the header on every storefront page, never in the console.
 
 ### The site is down or misbehaving
 

@@ -142,7 +142,7 @@ export function SettingsPage() {
                 {siteDraft.navigation.announcement.enabled && siteDraft.navigation.announcement.text
                   ? `Showing: “${siteDraft.navigation.announcement.text}”. `
                   : "Currently off. "}
-                It is edited in one place only, under <Link to="/console/banners" className="link">Banners</Link>.
+                It is edited in one place only, under <Link to="/console/homepage" className="link">Homepage</Link>, so it cannot be changed in two screens at once.
               </p>
             </section>
           ) : null}
