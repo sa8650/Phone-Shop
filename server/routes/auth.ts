@@ -7,7 +7,7 @@ import { AppError, badRequest, conflict, forbidden, unauthorized } from "../lib/
 import { auditStmt } from "../lib/notify";
 import { limit } from "../lib/ratelimit";
 import { clearSessionCookie, createSession, csrfToken, loadUser, requireUser } from "../lib/session";
-import { getSettings } from "../lib/settings";
+import { getSettings, saveSettings } from "../lib/settings";
 import { email as emailField, optionalPhone, otp as otpField, password as passwordField, readBody, text } from "../lib/validate";
 import { mergeGuestCart } from "../services/cart";
 import { issueOtp, verifyOtp } from "../services/otp";
@@ -199,6 +199,9 @@ auth.post("/admin-setup", async (c) => {
     auditStmt(c, "admin.setup", "user", existing?.id ?? userId, `First administrator created for ${input.email}`, {}),
   ]);
   const owner = await c.var.db.one<{ id: string }>("SELECT id FROM users WHERE email = ?", input.email);
+  // The first owner usually already knows the shop's name. Save it now so the shop never introduces
+  // itself with the built-in name after setup.
+  if (input.shopName) await saveSettings(c.var.db, "site", { identity: { siteName: input.shopName } }, existing?.id ?? userId);
   c.set("user", await loadUser(c, await createSession(c, owner!.id)));
   return c.json({ ok: true, ...(await sessionPayload(c)) });
 });

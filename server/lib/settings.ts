@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type AllSettings, type ShopSettings, type SiteSettings } from "../../shared/settings";
+import { DEFAULT_SETTINGS, resolvedSiteName, type AllSettings, type ShopSettings, type SiteSettings } from "../../shared/settings";
 import type { Db } from "./db";
 
 let cache: { value: AllSettings; expires: number } | null = null;
@@ -28,6 +28,8 @@ export async function getSettings(db: Db, fresh = false): Promise<AllSettings> {
     site: merge(DEFAULT_SETTINGS.site, stored.site),
     shop: merge(DEFAULT_SETTINGS.shop, stored.shop),
   };
+  // A blank name written before validation existed must not reach the shell, emails or the manifest.
+  value.site.identity.siteName = resolvedSiteName(value.site);
   // Short enough that a saved name or colour shows up on the next page view in every isolate.
   cache = { value, expires: Date.now() + 5_000 };
   return value;

@@ -5,6 +5,7 @@ import { likeTerm, readPage } from "../lib/db";
 import { AppError, notFound } from "../lib/errors";
 import { limit } from "../lib/ratelimit";
 import { getSettings } from "../lib/settings";
+import { resolvedSiteName } from "../../shared/settings";
 import { firstBanner } from "../services/presentation";
 import { facets, homepageCards, latestReviews, listProducts, productDetail, productReviews, specValues, toCard, cardSql, cardFrom, type CardRow, type ProductFilters, type SortKey } from "../services/catalog";
 import { deliveryQuote } from "../services/pricing";
@@ -71,7 +72,7 @@ storefront.get("/home", async (c) => {
       default: return base;
     }
   }));
-  return c.json({ sections: content, siteName: site.identity.siteName, tagline: site.identity.tagline });
+  return c.json({ sections: content, siteName: resolvedSiteName(site), tagline: site.identity.tagline });
 });
 
 /** Query strings are read once, here, and turned into the filter object the catalogue understands. */
@@ -190,7 +191,9 @@ storefront.get("/faqs", async (c) => {
   const rows = await c.var.db.all<{ id: string; question: string; answer: string; topic: string }>(
     "SELECT id, question, answer, topic FROM faqs WHERE is_published = 1 ORDER BY position, created_at");
   const topics = [...new Set(rows.map((r) => r.topic))];
-  return c.json({ faqs: rows, topics });
+  // The newest edit, so the page can say when the answers were last changed instead of "today".
+  const latest = await c.var.db.one<{ updated_at: number | null }>("SELECT MAX(updated_at) updated_at FROM faqs WHERE is_published = 1");
+  return c.json({ faqs: rows, topics, updatedAt: latest?.updated_at ?? null });
 });
 
 /** The delivery fee and estimate for a district, so the cart can show the real number before checkout. */

@@ -14,7 +14,7 @@ export function WishlistPage() {
   const { user, site } = useSession();
   const wishlist = useWishlist();
   const { push } = useToast();
-  useDocumentTitle(`Your wishlist | ${site.name}`);
+  useDocumentTitle(`Your wishlist | ${site.seo.titleSuffix || site.name}`);
 
   const remote = useAsync<{ items: SavedRow[]; guest: boolean }>((signal) => get("/wishlist", signal), [user?.id ?? "guest"]);
   const guest = useAsync<{ products: { id: string; slug: string; name: string; image: string | null; price: number | null; condition: string; stock: number | null; brand: string | null }[] }>(
@@ -53,7 +53,7 @@ export function WishlistPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Link to={`/products/${item.slug}`} className="btn btn-primary btn-sm">View</Link>
-                    <button title="Remove" aria-label={`Remove ${item.name}`} className="rounded p-2 text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+                    <button type="button" title="Remove" aria-label={`Remove ${item.name}`} className="rounded p-2 text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                       try { await wishlist.toggle(item.product_id, item.name, item.slug); remote.reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not remove it.", "error"); }
                     }}><Trash2 size={16} /></button>
                   </div>
@@ -73,7 +73,7 @@ export function WishlistPage() {
                   <p className="mt-1 text-sm">{product.price === null ? "Price on request" : money(product.price)}</p>
                   <div className="mt-2 flex items-center justify-between">
                     <Pill value={product.condition} />
-                    <button className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { await wishlist.toggle(product.id, product.name, product.slug); guest.reload(); }}>Remove</button>
+                    <button type="button" className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { await wishlist.toggle(product.id, product.name, product.slug); guest.reload(); }}>Remove</button>
                   </div>
                 </li>
               ))}

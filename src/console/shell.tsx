@@ -108,7 +108,7 @@ export function ConsoleShell() {
               : <span className="grid size-8 shrink-0 place-items-center rounded bg-[var(--accent)] text-sm font-black text-[#0d1014]">{(site.name || "V").slice(0, 1).toUpperCase()}</span>}
             <span className="min-w-0 truncate text-sm font-bold">{site.name} console</span>
           </Link>
-          <button className="grid size-8 shrink-0 place-items-center rounded hover:bg-white/10 lg:hidden" onClick={() => setMenu(false)} aria-label="Close menu"><X size={18} /></button>
+          <button type="button" className="grid size-8 shrink-0 place-items-center rounded hover:bg-white/10 lg:hidden" onClick={() => setMenu(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
         <nav className="mt-5 space-y-4">
           {GROUPS.map((group) => {
@@ -133,7 +133,7 @@ export function ConsoleShell() {
         </nav>
         <div className="mt-6 space-y-1 border-t border-white/10 pt-3 text-[0.78rem]">
           <Link to="/" className="flex items-center gap-2 rounded px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white"><ArrowLeft size={15} /> Back to the shop</Link>
-          <button className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white" onClick={async () => { await signOut(); navigate("/login"); }}><LogOut size={15} /> Sign out</button>
+          <button type="button" className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white" onClick={async () => { await signOut(); navigate("/login"); }}><LogOut size={15} /> Sign out</button>
         </div>
         <div className="mt-auto pt-4">
           <p className="mb-2 px-2 text-[0.65rem] font-semibold uppercase tracking-widest text-white/40">Theme</p>
@@ -145,21 +145,21 @@ export function ConsoleShell() {
       <div className="console-pane flex min-h-dvh min-w-0 flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
         <header className="no-print sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_95%,transparent)] px-3 py-2.5 backdrop-blur sm:px-4">
           <div className="flex items-center gap-2">
-            <button className="grid size-8 place-items-center rounded hover:bg-[var(--soft)] lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><Menu size={20} /></button>
+            <button type="button" className="grid size-8 place-items-center rounded hover:bg-[var(--soft)] lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><Menu size={20} /></button>
             <div className="hidden text-xs text-[var(--muted)] sm:block">{user.roleName ?? "Staff"} · signed in as {user.email}</div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <div className="sm:hidden"><ThemeMenu /></div>
             {can(user.permissions, "orders.view") ? <Link to="/console/orders?status=attention" className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--ink)] sm:flex"><AlertTriangle size={13} className="text-[var(--danger)]" /> Needs attention</Link> : null}
             <div className="relative">
-              <button className="flex items-center gap-1.5 rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--ink)]" onClick={() => setBell((open) => !open)} aria-expanded={bell}>
+              <button type="button" className="flex items-center gap-1.5 rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--ink)]" onClick={() => setBell((open) => !open)} aria-expanded={bell}>
                 <Bell size={14} /> {badges.notifications ? <span className="text-[var(--brand)]">{badges.notifications}</span> : null}
               </button>
               {bell ? (
-                <div className="absolute right-0 top-9 w-80 rounded-[var(--radius)] border border-[var(--line)] bg-white p-2 shadow-xl">
+                <div className="absolute right-0 top-9 w-80 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-2 shadow-xl">
                   <div className="flex items-center justify-between px-1 pb-1">
                     <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Notifications</p>
-                    {badges.notifications ? <button className="text-xs link" onClick={async () => { await post("/admin/notifications/read"); notifications.reload(); }}>Mark all read</button> : null}
+                    {badges.notifications ? <button type="button" className="text-xs link" onClick={async () => { await post("/admin/notifications/read"); notifications.reload(); }}>Mark all read</button> : null}
                   </div>
                   {notifications.data?.notifications.length ? (
                     <ul className="max-h-80 overflow-y-auto">

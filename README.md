@@ -56,10 +56,10 @@ npm run dev                        # builds the front end, applies migrations, s
 ### The first five minutes
 
 1. Open `http://localhost:8788/setup`. It reports which bindings and secrets are missing, and refuses to create an administrator until the required ones are present.
-2. Create the owner account with the `ADMIN_SETUP_TOKEN` from `.dev.vars`. You are signed in and taken to the console.
-3. In **Settings → Business details** put the shop's real name, phone, address and service hours. These appear on invoices and the contact page.
+2. Create the owner account with the `ADMIN_SETUP_TOKEN` from `.dev.vars`, and type the shop's name on the same form. You are signed in and taken to the console; the header, page titles and emails already use that name.
+3. In **Settings → Business details** put the shop's phone, address and service hours, and in **Settings → Identity** check the name, logo and favicon. The business details appear on invoices and the contact page.
 4. In **Payment methods**, add the accounts you actually use (bKash, bank, crypto or custom) and switch them on. In **Settings → Payments** choose cash-on-delivery and advance rules, and in **Delivery zones** set the fee per district.
-5. Add a category, a brand and one product with a variant, then publish it. In **Banners**, add a hero slide and up to two side banners so the homepage is not empty. The same screen adds a category strip and a checkout reassurance banner.
+5. Add a category, a brand and one product with a variant, then publish it. In **Banners**, add a hero slide and up to two side banners so the homepage is not empty. The same screen adds a category strip and a checkout reassurance banner. The announcement bar above the header is edited on the **Homepage** screen, next to the section order.
 
 The setup page closes itself permanently once an owner exists. Remove `ADMIN_SETUP_TOKEN` in Cloudflare afterwards.
 

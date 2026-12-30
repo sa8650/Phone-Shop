@@ -7,7 +7,7 @@ import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { dateTime, money } from "../lib/format";
 import type { OrderDetail, OrderItem } from "../lib/types";
-import { Alert, Button, Copy, Empty, ErrorNote, Field, Input, Loading, Modal, Pill, Select, Textarea, cx } from "../components/ui";
+import { Alert, Button, Copy, ErrorNote, Field, Input, Loading, Modal, Pill, Select, Textarea, cx } from "../components/ui";
 import { CUSTOMER_CANCEL_REASONS, RETURN_REASONS, TRACK_STEPS } from "../../shared/domain";
 
 const STEP_LABEL: Record<string, string> = {
@@ -25,7 +25,7 @@ export function OrderPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [returnItem, setReturnItem] = useState<OrderItem | null>(null);
   const [payOpen, setPayOpen] = useState(false);
-  useDocumentTitle(`Order ${number} | ${site.name}`);
+  useDocumentTitle(`Order ${number} | ${site.seo.titleSuffix || site.name}`);
 
   if (loading && !data) return <div className="wrap py-16"><Loading rows={6} /></div>;
   if (error) {
@@ -112,7 +112,7 @@ export function OrderPage() {
                   <div className="text-right">
                     <p className="text-sm font-semibold tabular-nums">{money(item.lineTotal)}</p>
                     {order.canRequestReturn && !returns.some((r) => r.order_item_id === item.id) ? (
-                      <button onClick={() => setReturnItem(item)} className="mt-1 text-[0.7rem] font-semibold text-[var(--muted)] hover:text-[var(--brand)]">Request a return</button>
+                      <button type="button" onClick={() => setReturnItem(item)} className="mt-1 text-[0.7rem] font-semibold text-[var(--muted)] hover:text-[var(--brand)]">Request a return</button>
                     ) : null}
                     {returns.some((r) => r.order_item_id === item.id) ? <p className="mt-1 text-[0.65rem] text-[var(--warn)]">Return {returns.find((r) => r.order_item_id === item.id)!.status}</p> : null}
                   </div>
@@ -312,7 +312,7 @@ export function TrackOrderPage() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  useDocumentTitle(`Track an order | ${site.name}`);
+  useDocumentTitle(`Track an order | ${site.seo.titleSuffix || site.name}`);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true); setFailure(null);
@@ -345,7 +345,8 @@ export function TrackOrderPage() {
           <li className="flex gap-2"><Check size={15} className="mt-0.5 text-[var(--ok)]" /> The cancel and return actions, when they are still open.</li>
         </ul>
         <div className="mt-4 rounded-[calc(var(--radius)*0.7)] bg-[var(--soft)] p-3 text-xs text-[var(--muted)]">
-          <Empty title="No invented tracking" body="If a courier has not scanned the parcel, you will not see a fake scan here." />
+          <p className="font-semibold text-[var(--ink)]">Before the courier scans it</p>
+          <p className="mt-1">The page shows the last step our team recorded. Courier scans appear once the parcel is in the courier's system.</p>
         </div>
       </div>
     </div>

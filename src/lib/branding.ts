@@ -32,6 +32,11 @@ function overlay<T extends object>(base: T, extra: unknown): T {
   return out as T;
 }
 
+/** A blank name from an older shell or a stale local cache must not replace the shipped name. */
+export function withSiteName<T extends { name: string }>(site: T): T {
+  return site.name.trim() ? site : { ...site, name: "Voltra" };
+}
+
 export function readBootBrand(): BootBrand {
   const empty: BootBrand = { site: null, currency: null, title: "" };
   if (typeof document === "undefined") return empty;
