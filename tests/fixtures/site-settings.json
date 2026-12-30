@@ -1,0 +1,209 @@
+{
+ "site": {
+  "identity": {
+   "siteName": "Voltra",
+   "tagline": "Phones, laptops and gadgets, new and certified pre-owned",
+   "logoAssetId": "",
+   "faviconAssetId": "",
+   "appIconAssetId": "",
+   "socialImageAssetId": ""
+  },
+  "appearance": {
+   "brandColor": "#1f3cff",
+   "accentColor": "#c9f24d",
+   "inkColor": "#0d1014",
+   "paperColor": "#f7f7f4",
+   "cornerRadius": 14,
+   "headerLayout": "split",
+   "footerTone": "dark",
+   "showConditionBadges": true
+  },
+  "navigation": {
+   "header": [
+    {
+     "label": "Smartphones",
+     "href": "/smartphones"
+    },
+    {
+     "label": "Laptops",
+     "href": "/laptops"
+    },
+    {
+     "label": "Gadgets",
+     "href": "/gadgets"
+    },
+    {
+     "label": "Phone accessories",
+     "href": "/phone-accessories"
+    },
+    {
+     "label": "Laptop accessories",
+     "href": "/laptop-accessories"
+    }
+   ],
+   "footer": [
+    {
+     "label": "All products",
+     "href": "/shop"
+    },
+    {
+     "label": "Track an order",
+     "href": "/track-order"
+    },
+    {
+     "label": "About us",
+     "href": "/about"
+    },
+    {
+     "label": "Contact us",
+     "href": "/contact"
+    },
+    {
+     "label": "FAQs",
+     "href": "/faq"
+    },
+    {
+     "label": "Warranty policy",
+     "href": "/warranty"
+    },
+    {
+     "label": "Return and refund policy",
+     "href": "/returns"
+    },
+    {
+     "label": "Privacy policy",
+     "href": "/privacy"
+    },
+    {
+     "label": "Terms and conditions",
+     "href": "/terms"
+    }
+   ],
+   "announcement": {
+    "enabled": true,
+    "text": "Free delivery in Dhaka over \u09f35,000",
+    "link": "/delivery",
+    "tone": "brand"
+   }
+  },
+  "seo": {
+   "defaultTitle": "Voltra \u00b7 Phones, laptops and gadgets in Bangladesh",
+   "defaultDescription": "Buy new and certified pre-owned smartphones, laptops and gadgets, plus phone and laptop accessories. Cash on delivery and bKash, Nagad, Rocket or bank transfer, delivered across Bangladesh.",
+   "titleSuffix": "Voltra",
+   "allowIndexing": true,
+   "sitemapEnabled": true,
+   "twitterHandle": "",
+   "googleVerification": "",
+   "organizationName": "Voltra"
+  },
+  "email": {
+   "senderName": "",
+   "senderEmail": "",
+   "templates": {}
+  },
+  "general": {
+   "maintenanceMode": false,
+   "maintenanceMessage": "We are updating the shop. Please check back shortly.",
+   "signupEnabled": true,
+   "emailVerificationRequired": true
+  }
+ },
+ "email": {
+  "provider": "missing",
+  "sender": "missing",
+  "message": "BREVO_API_KEY is missing. Add it as a secret in Cloudflare Pages and deploy again."
+ },
+ "templates": [
+  {
+   "key": "verifyEmail",
+   "label": "Verification code",
+   "when": "When an account is created or an email is confirmed.",
+   "locked": true
+  },
+  {
+   "key": "resetPassword",
+   "label": "Password reset code",
+   "when": "When someone asks for a new password.",
+   "locked": true
+  },
+  {
+   "key": "passwordChanged",
+   "label": "Password changed",
+   "when": "After a password is changed.",
+   "locked": true
+  },
+  {
+   "key": "test",
+   "label": "Test email",
+   "when": "Sent from Site Settings to check the connection.",
+   "locked": true
+  },
+  {
+   "key": "welcome",
+   "label": "Welcome",
+   "when": "After an email address is confirmed.",
+   "locked": false
+  },
+  {
+   "key": "orderPlaced",
+   "label": "Order received (customer)",
+   "when": "When a customer places an order.",
+   "locked": false
+  },
+  {
+   "key": "orderUpdate",
+   "label": "Order update (customer)",
+   "when": "When the status of an order changes.",
+   "locked": false
+  },
+  {
+   "key": "paymentVerified",
+   "label": "Payment confirmed (customer)",
+   "when": "When our team verifies an advance payment.",
+   "locked": false
+  },
+  {
+   "key": "paymentRejected",
+   "label": "Payment needs attention (customer)",
+   "when": "When an advance payment cannot be matched.",
+   "locked": false
+  },
+  {
+   "key": "orderCancelled",
+   "label": "Order cancelled (customer)",
+   "when": "When an order is cancelled.",
+   "locked": false
+  },
+  {
+   "key": "newOrder",
+   "label": "New order (shop)",
+   "when": "When an order arrives, so staff can act on it.",
+   "locked": false
+  },
+  {
+   "key": "returnUpdate",
+   "label": "Return update (customer)",
+   "when": "When a return request is approved, rejected or refunded.",
+   "locked": false
+  },
+  {
+   "key": "contactReceived",
+   "label": "Message received (customer)",
+   "when": "When the contact form is used.",
+   "locked": false
+  },
+  {
+   "key": "contactReply",
+   "label": "Reply from the shop (customer)",
+   "when": "When staff answer a message.",
+   "locked": false
+  },
+  {
+   "key": "lowStock",
+   "label": "Low stock alert (shop)",
+   "when": "When a variant falls to its low-stock threshold.",
+   "locked": false
+  }
+ ],
+ "brandEmailMissing": true
+}
