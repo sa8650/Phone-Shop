@@ -65,9 +65,11 @@ const productSchema = z.object({
 type ProductInput = z.output<typeof productSchema>;
 
 /** Shared validation for create and update. Commercial rules live here, not in the form. */
-async function prepare(c: Ctx, input: ProductInput) {
-  const category = await c.var.db.one<{ id: string; slug: string }>("SELECT id, slug FROM categories WHERE id = ?", input.categoryId);
+async function prepare(c: Ctx, input: ProductInput, isNew = false) {
+  const category = await c.var.db.one<{ id: string; slug: string; is_active: number }>("SELECT id, slug, is_active FROM categories WHERE id = ?", input.categoryId);
   if (!category) throw badRequest("Choose a category.", "CATEGORY");
+  // Inactive categories stay usable on their existing products but cannot receive a new one.
+  if (isNew && !category.is_active) throw badRequest("Choose a category that is visible in the shop.", "CATEGORY_INACTIVE", { fields: { categoryId: "That category is hidden. Choose an active one." } });
   if (input.brandId) {
     const brand = await c.var.db.one("SELECT 1 FROM brands WHERE id = ?", input.brandId);
     if (!brand) throw badRequest("Choose a brand from the list.", "BRAND");
@@ -124,7 +126,7 @@ adminCatalog.get("/products", async (c) => {
      LEFT JOIN media_assets m ON m.id = p.primary_image_id
      WHERE ${where} ORDER BY p.updated_at DESC LIMIT ? OFFSET ?`, ...params, page.pageSize, page.offset);
   const total = (await c.var.db.one<{ n: number }>(`SELECT COUNT(*) n FROM products p WHERE ${where}`, ...params))?.n ?? 0;
-  const categories = await c.var.db.all<{ id: string; name: string; slug: string }>("SELECT id, name, slug FROM categories ORDER BY position");
+  const categories = await c.var.db.all<{ id: string; name: string; slug: string }>("SELECT id, name, slug FROM categories WHERE is_active = 1 ORDER BY position");
   return c.json({ ...paged(rows.map((r) => ({ ...r, image: r.image_key ? `/media/${r.image_key}` : null })), total, page), categories });
 });
 
@@ -139,7 +141,8 @@ adminCatalog.get("/products/:id", async (c) => {
     db.all<{ id: string; asset_id: string; alt: string; position: number; url: string }>(
       "SELECT pi.id, pi.asset_id, pi.alt, pi.position, m.object_key url FROM product_images pi JOIN media_assets m ON m.id = pi.asset_id WHERE pi.product_id = ? ORDER BY pi.position", id),
     db.all<{ key: string; value: string }>("SELECT key, value FROM product_specs WHERE product_id = ?", id),
-    db.all("SELECT id, name, slug FROM categories ORDER BY position"),
+    // An inactive category is hidden from new products but stays visible while editing its own product.
+    db.all("SELECT id, name, slug FROM categories WHERE is_active = 1 OR id = ? ORDER BY position", product.category_id),
     db.all("SELECT id, name, slug FROM brands ORDER BY name"),
     db.all<SpecOverride & { options_json: string }>(
       "SELECT key, label, type, unit, options options_json, group_name AS \"group\", position, is_enabled, is_filterable, is_used_only, is_custom, help FROM category_specs WHERE category_id = ?", product.category_id),
@@ -157,7 +160,7 @@ adminCatalog.get("/products/:id", async (c) => {
 const safeList = (value: string): string[] => { try { return JSON.parse(value) as string[]; } catch { return []; } };
 
 async function writeProduct(c: Ctx, id: string | null, input: ProductInput, createdBy: string) {
-  const { category, specs } = await prepare(c, input);
+  const { category, specs } = await prepare(c, input, !id);
   const { db } = c.var;
   const now = Date.now();
   const productId = id ?? newId("prd");
@@ -349,6 +352,84 @@ adminCatalog.get("/categories", async (c) => {
   });
 });
 
+const categorySchema = z.object({
+  name: text("Category name", 2, 60),
+  blurb: z.string().trim().max(120).optional().default(""),
+  description: z.string().trim().max(1500).optional().default(""),
+  seoTitle: z.string().trim().max(70).optional().default(""),
+  seoDescription: z.string().trim().max(170).optional().default(""),
+  position: z.number().int().min(0).max(999).optional().default(0),
+  isActive: z.boolean().optional().default(true),
+});
+
+/** Names and slugs are the two things a shopper can see or link to, so both stay unique. */
+async function assertUniqueCategory(c: Ctx, name: string, slug: string, ignoreId = ""): Promise<void> {
+  const byName = await c.var.db.one<{ id: string }>("SELECT id FROM categories WHERE lower(name) = lower(?) AND id <> ?", name, ignoreId);
+  if (byName) throw conflict("A category with that name already exists.", "CATEGORY_NAME_TAKEN", { fields: { name: "That name is already in use." } });
+  const bySlug = await c.var.db.one<{ id: string }>("SELECT id FROM categories WHERE slug = ? AND id <> ?", slug, ignoreId);
+  if (bySlug) throw conflict("A category with that web address already exists.", "CATEGORY_SLUG_TAKEN", { fields: { name: "That name produces a web address that is already used." } });
+}
+
+adminCatalog.post("/categories", async (c) => {
+  requirePermission(c, "catalog.manage");
+  const input = await readBody(c, categorySchema);
+  const slug = slugify(input.name);
+  if (!slug) throw badRequest("Give the category a name with letters or numbers.", "CATEGORY_NAME", { fields: { name: "Add a name a link can be built from." } });
+  await assertUniqueCategory(c, input.name, slug);
+  const id = newId("cat");
+  const now = Date.now();
+  await c.var.db.batch([
+    c.var.db.stmt("INSERT INTO categories (id, slug, name, blurb, description, seo_title, seo_description, position, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      id, slug, input.name, input.blurb, input.description, input.seoTitle, input.seoDescription, input.position, input.isActive, now, now),
+    auditStmt(c, "category.create", "category", id, `Created category ${input.name}`, {}),
+  ]);
+  return c.json({ ok: true, category: { id, slug, name: input.name } }, 201);
+});
+
+adminCatalog.patch("/categories/:id/status", async (c) => {
+  requirePermission(c, "catalog.manage");
+  const input = await readBody(c, z.object({ isActive: z.boolean() }));
+  const existing = await c.var.db.one<{ name: string }>("SELECT name FROM categories WHERE id = ?", c.req.param("id"));
+  if (!existing) throw notFound("That category no longer exists.");
+  await c.var.db.batch([
+    c.var.db.stmt("UPDATE categories SET is_active = ?, updated_at = ? WHERE id = ?", input.isActive, Date.now(), c.req.param("id")),
+    auditStmt(c, "category.status", "category", c.req.param("id"), `${existing.name} ${input.isActive ? "activated" : "deactivated"}`, {}),
+  ]);
+  return c.json({ ok: true });
+});
+
+adminCatalog.delete("/categories/:id", async (c) => {
+  requirePermission(c, "catalog.manage");
+  const id = c.req.param("id");
+  const category = await c.var.db.one<{ id: string; name: string }>("SELECT id, name FROM categories WHERE id = ?", id);
+  if (!category) throw notFound("That category no longer exists.");
+  const { total } = (await c.var.db.one<{ total: number }>("SELECT COUNT(*) AS total FROM products WHERE category_id = ?", id)) ?? { total: 0 };
+  const target = c.req.query("reassignTo") ?? "";
+  if (total > 0) {
+    if (!target) {
+      throw conflict(`This category still has ${total} product${total === 1 ? "" : "s"}. Move them to another category or deactivate it instead.`, "CATEGORY_HAS_PRODUCTS", { products: total });
+    }
+    if (target === id) throw badRequest("Choose a different category to move the products to.", "CATEGORY_REASSIGN_SELF");
+    const to = await c.var.db.one<{ id: string }>("SELECT id FROM categories WHERE id = ?", target);
+    if (!to) throw badRequest("Choose an existing category to move the products to.", "CATEGORY_TARGET");
+  }
+  const now = Date.now();
+  const statements = total > 0
+    ? [
+        c.var.db.stmt("UPDATE products SET category_id = ?, updated_at = ? WHERE category_id = ?", target, now, id),
+        c.var.db.stmt("UPDATE category_specs SET category_id = ? WHERE category_id = ? AND key NOT IN (SELECT key FROM category_specs WHERE category_id = ?)", target, id, target),
+        c.var.db.stmt("DELETE FROM category_specs WHERE category_id = ?", id),
+      ]
+    : [c.var.db.stmt("DELETE FROM category_specs WHERE category_id = ?", id)];
+  await c.var.db.batch([
+    ...statements,
+    c.var.db.stmt("DELETE FROM coupon_categories WHERE category_id = ?", id),
+    c.var.db.stmt("DELETE FROM categories WHERE id = ?", id),
+    auditStmt(c, "category.delete", "category", id, `Deleted category ${category.name}`, { movedProducts: total, reassignedTo: target }),
+  ]);
+  return c.json({ ok: true, movedProducts: total });
+});
+
 adminCatalog.put("/categories/:id", async (c) => {
   requirePermission(c, "catalog.manage");
   const input = await readBody(c, z.object({
@@ -375,8 +456,9 @@ adminCatalog.put("/categories/:id", async (c) => {
     })).max(60).optional().default([]),
   }));
   const id = c.req.param("id");
-  const existing = await c.var.db.one("SELECT 1 FROM categories WHERE id = ?", id);
+  const existing = await c.var.db.one<{ id: string; slug: string }>("SELECT id, slug FROM categories WHERE id = ?", id);
   if (!existing) throw notFound("That category");
+  await assertUniqueCategory(c, input.name, existing.slug, id);
   const now = Date.now();
   await c.var.db.batch([
     c.var.db.stmt("UPDATE categories SET name = ?, blurb = ?, description = ?, seo_title = ?, seo_description = ?, position = ?, is_active = ?, updated_at = ? WHERE id = ?",

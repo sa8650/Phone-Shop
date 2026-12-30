@@ -175,7 +175,12 @@ export function SettingsPage() {
               <Switch checked={siteDraft.general.maintenanceMode} onChange={(checked) => setSiteDraft({ ...siteDraft, general: { ...siteDraft.general, maintenanceMode: checked } })} label="Maintenance mode — the storefront shows a notice" />
               <Field label="Maintenance message" htmlFor="gen-mm"><Textarea id="gen-mm" value={siteDraft.general.maintenanceMessage} onChange={(e) => setSiteDraft({ ...siteDraft, general: { ...siteDraft.general, maintenanceMessage: e.target.value } })} rows={2} /></Field>
               <Switch checked={siteDraft.general.signupEnabled} onChange={(checked) => setSiteDraft({ ...siteDraft, general: { ...siteDraft.general, signupEnabled: checked } })} label="Allow new customer accounts" />
-              <Switch checked={siteDraft.general.emailVerificationRequired} onChange={(checked) => setSiteDraft({ ...siteDraft, general: { ...siteDraft.general, emailVerificationRequired: checked } })} label="Require email verification" />
+              <div>
+                <Switch checked={siteDraft.general.emailVerificationRequired} onChange={(checked) => setSiteDraft({ ...siteDraft, general: { ...siteDraft.general, emailVerificationRequired: checked } })} label="Require email verification" />
+                <p className="mt-1 text-xs text-[var(--muted)]">{siteDraft.general.emailVerificationRequired
+                  ? "New accounts must enter a six-digit code before signing in. An unconfirmed password sign-in is sent to the code step with the address filled in, and direct API calls are refused too."
+                  : "New accounts are usable immediately and no code is emailed. Existing unconfirmed accounts are accepted on their next sign-in."}</p>
+              </div>
             </section>
           ) : null}
         </div>
@@ -214,24 +219,18 @@ export function SettingsPage() {
 
           {tab === "payments" ? (
             <section className="card space-y-3 p-4">
-              <h2 className="display text-lg">Payment methods</h2>
-              {(["cod", "bkash", "nagad", "rocket", "bank"] as const).map((method) => (
-                <div key={method} className="rounded border border-[var(--line)] p-3">
-                  <Switch checked={shopDraft.payments[method].enabled} onChange={(checked) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, [method]: { ...shopDraft.payments[method], enabled: checked } } })} label={method === "cod" ? "Cash on delivery" : method === "bank" ? "Bank transfer" : method.toUpperCase()} />
-                  <div className="mt-2"><Field label="Instructions shown at checkout" htmlFor={`pay-${method}`}><Textarea id={`pay-${method}`} value={shopDraft.payments[method].instructions} onChange={(e) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, [method]: { ...shopDraft.payments[method], instructions: e.target.value } } })} rows={2} /></Field></div>
-                  {method !== "cod" && method !== "bank" ? (
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <Field label="Account number" htmlFor={`acct-${method}`}><Input id={`acct-${method}`} value={shopDraft.payments[method].accountNumber} onChange={(e) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, [method]: { ...shopDraft.payments[method], accountNumber: e.target.value } } })} /></Field>
-                      <Field label="Account type" htmlFor={`type-${method}`}><Select id={`type-${method}`} value={shopDraft.payments[method].accountType} onChange={(e) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, [method]: { ...shopDraft.payments[method], accountType: e.target.value as "Personal" | "Agent" | "Merchant" } } })}><option value="Personal">Personal</option><option value="Agent">Agent</option><option value="Merchant">Merchant</option></Select></Field>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
+              <h2 className="display text-lg">Cash on delivery</h2>
+              <Switch checked={shopDraft.payments.cod.enabled} onChange={(checked) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, cod: { ...shopDraft.payments.cod, enabled: checked } } })} label="Offer cash on delivery" />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Advance mode" htmlFor="pay-advance"><Select id="pay-advance" value={shopDraft.payments.cod.advanceMode} onChange={(e) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, cod: { ...shopDraft.payments.cod, advanceMode: e.target.value as "none" | "delivery_charge" | "full" | "custom" } } })}><option value="none">No advance</option><option value="delivery_charge">Delivery charge only</option><option value="full">Full payment</option><option value="custom">A set amount</option></Select></Field>
+                <Field label="Advance mode" htmlFor="pay-advance" hint="Applied to every manual method too."><Select id="pay-advance" value={shopDraft.payments.cod.advanceMode} onChange={(e) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, cod: { ...shopDraft.payments.cod, advanceMode: e.target.value as "none" | "delivery_charge" | "full" | "custom" } } })}><option value="none">No advance</option><option value="delivery_charge">Delivery charge only</option><option value="full">Full payment</option><option value="custom">A set amount</option></Select></Field>
                 <Field label="Smallest advance share (%)" htmlFor="pay-partial"><Input id="pay-partial" value={String(shopDraft.payments.partialAdvanceMinPercent)} onChange={(e) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, partialAdvanceMinPercent: Number(e.target.value.replace(/[^\d]/g, "") || 1) } })} /></Field>
               </div>
               <Switch checked={shopDraft.payments.allowCustomerPaymentProof} onChange={(checked) => setShopDraft({ ...shopDraft, payments: { ...shopDraft.payments, allowCustomerPaymentProof: checked } })} label="Let customers upload a payment proof" />
+              <div className="rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--soft)] p-3 text-xs">
+                <p className="font-semibold text-[var(--ink)]">Manual methods live in their own screen</p>
+                <p className="mt-0.5 text-[var(--muted)]">bKash, Nagad, Rocket, bank transfer, crypto or anything else: add the account, instructions and required customer fields in Payment methods. Only active ones appear at checkout, and every payment waits for staff verification.</p>
+                <Link to="/console/payment-methods" className="mt-2 inline-flex items-center gap-1 font-semibold text-[var(--brand)]">Open payment methods <span aria-hidden>→</span></Link>
+              </div>
             </section>
           ) : null}
 

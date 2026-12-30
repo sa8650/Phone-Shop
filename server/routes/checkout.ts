@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { CUSTOMER_CANCEL_REASONS, RETURN_REASONS, type DeliveryMethod, type PaymentMethod } from "../../shared/domain";
+import { CUSTOMER_CANCEL_REASONS, RETURN_REASONS, type DeliveryMethod } from "../../shared/domain";
 import type { AppEnv, Ctx } from "../env";
 import { AppError, badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { limit } from "../lib/ratelimit";
@@ -10,6 +10,8 @@ import { assertAssets } from "../lib/media";
 import { clearCart, findCart, quoteCart, setQuantity } from "../services/cart";
 import { cancelOrder, guestOrderToken, loadOrderFor, orderDetail, placeOrder, requestReturn, submitPayment, type OrderRow } from "../services/orders";
 import { validateDistrictArea } from "../services/pricing";
+import { listPaymentMethods, toPublicMethod } from "../services/payments";
+import { firstBanner } from "../services/presentation";
 
 export const cart = new Hono<AppEnv>();
 
@@ -83,7 +85,14 @@ checkout.get("/checkout/quote", async (c) => {
     subtotal: quote.subtotal, discount: quote.discount, tax: quote.tax, deliveryFee: quote.deliveryFee, total: quote.total,
     itemCount: quote.itemCount, coupon: quote.coupon, couponError: quote.couponError, issues: quote.issues,
     deliveryOptions: quote.delivery.options, zone: quote.deliveryZone, advance: quote.paymentAdvance,
-    paymentMethods: Object.entries(shop.payments).filter(([, v]) => typeof v === "object" && "enabled" in v && (v as { enabled: boolean }).enabled).map(([k]) => k),
+    paymentMethods: (await listPaymentMethods(c.var.db))
+      .map((row) => toPublicMethod(row, shop.payments.allowCustomerPaymentProof))
+      // A guest cannot upload a private receipt, so do not offer a method that requires one.
+      .filter((method) => !method.requirements.includes("proof") || Boolean(c.var.user?.emailVerified)),
+    codEnabled: shop.payments.cod.enabled,
+    advanceMode: shop.payments.cod.advanceMode,
+    verificationNote: shop.payments.verificationNote,
+    banner: await firstBanner(c.var.db, "checkout"),
   });
 });
 
@@ -101,7 +110,7 @@ const placeSchema = z.object({
   email: optionalEmail,
   notes: z.string().trim().max(500).optional().default(""),
   deliveryMethod: z.enum(["courier", "pickup"]),
-  paymentMethod: z.enum(["cod", "bkash", "nagad", "rocket", "bank"]),
+  paymentMethod: z.string({ error: "Choose a payment method." }).trim().min(2, "Choose a payment method.").max(40).regex(/^[a-z0-9][a-z0-9_-]*$/, "That payment method is not valid."),
   couponCode: z.string().trim().max(40).optional().default(""),
   expectedTotal: minor,
   paymentReference: z.string().trim().max(60).optional().default(""),
@@ -120,7 +129,7 @@ checkout.post("/checkout", async (c) => {
     idempotencyKey: input.idempotencyKey, fullName: input.address.fullName, phone: input.address.phone, email: input.email || user?.email || "",
     division: "", district: input.address.district, area: input.address.area, addressLine: input.address.addressLine,
     postalCode: input.address.postalCode, notes: [input.address.instructions, input.notes].filter(Boolean).join(" · "),
-    deliveryMethod: input.deliveryMethod as DeliveryMethod, paymentMethod: input.paymentMethod as PaymentMethod,
+    deliveryMethod: input.deliveryMethod as DeliveryMethod, paymentMethod: input.paymentMethod,
     couponCode: input.couponCode, expectedTotal: input.expectedTotal, paymentReference: input.paymentReference,
     paymentSender: input.paymentSender, paymentProofAssetId: input.paymentProofAssetId,
   });
@@ -155,7 +164,7 @@ checkout.post("/orders/:number/payments", async (c) => {
   const order = await loadOrderFor(c, c.req.param("number"));
   const input = await readBody(c, z.object({
     amount: minor.refine((v) => v > 0, "Enter the amount you paid."),
-    method: z.enum(["cod", "bkash", "nagad", "rocket", "bank"]),
+    method: z.string().trim().min(2).max(40).regex(/^[a-z0-9][a-z0-9_-]*$/, "That payment method is not valid."),
     reference: z.string().trim().min(4, "Enter the transaction ID.").max(60),
     sender: z.string().trim().max(30).optional().default(""),
     proofAssetId: z.string().trim().max(60).optional().default(""),
@@ -163,7 +172,8 @@ checkout.post("/orders/:number/payments", async (c) => {
   if (c.var.user && order.user_id && order.user_id !== c.var.user.id) throw forbidden("That is not your order.");
   if (input.proofAssetId) await assertAssets(c, [input.proofAssetId], ["payment_proof"]);
   await limit(c, "message", input.reference);
-  await submitPayment(c, order, { amount: input.amount, method: input.method as PaymentMethod, reference: input.reference, sender: input.sender, proofAssetId: input.proofAssetId });
+  // The method is the order's method; a request cannot rewrite history with an arbitrary code.
+  await submitPayment(c, order, { amount: input.amount, method: order.payment_method, reference: input.reference, sender: input.sender, proofAssetId: input.proofAssetId });
   return c.json({ ok: true, message: "Thank you. Our team checks the payment and updates the order." });
 });
 

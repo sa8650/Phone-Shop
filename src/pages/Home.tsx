@@ -1,19 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, BadgeCheck, Banknote, PackageCheck, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Banknote, ChevronLeft, ChevronRight, PackageCheck, ShieldCheck } from "lucide-react";
 import { get, post } from "../lib/api";
 import { useAsync, useDocumentTitle } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import type { ProductCardData } from "../lib/types";
 import { ProductGrid } from "../components/ProductCard";
+import { BannerStrip } from "../components/BannerStrip";
 import { Button, Stars, cx } from "../components/ui";
 
-interface Banner { id: string; eyebrow: string; title: string; subtitle: string; link: string; cta: string; tone: string; image: string | null }
+interface Banner { id: string; eyebrow: string; title: string; subtitle: string; alt: string; link: string; cta: string; tone: string; image: string | null; imageMobile: string | null }
 interface Category { id: string; slug: string; name: string; blurb: string; products: number }
 interface Section {
   key: string; label: string; heading: string; subheading: string; config: { limit?: number; items?: { title: string; body: string }[] };
-  banners?: Banner[]; categories?: Category[]; products?: ProductCardData[];
+  banners?: Banner[]; sideBanners?: Banner[]; categories?: Category[]; products?: ProductCardData[];
   brands?: { id: string; name: string; slug: string; products: number }[];
   items?: { title: string; body: string }[];
   reviews?: { id: string; rating: number; body: string; author: string; product: string; slug: string; created_at: number }[];
@@ -40,67 +41,162 @@ function SectionHead({ eyebrow, title, body, to, linkLabel }: { eyebrow?: string
   );
 }
 
-function Hero({ section }: { section: Section }) {
-  const banner = section.banners?.[0];
+const TONE_CLASS: Record<string, string> = {
+  ink: "bg-[var(--ink)] text-[var(--canvas)]",
+  brand: "bg-[var(--brand)] text-white",
+  accent: "bg-[var(--accent)] text-[var(--ink)]",
+  paper: "bg-[var(--soft)] text-[var(--ink)]",
+};
+
+/** Admin-entered links may be shop paths or full addresses; both keep their normal browser behaviour. */
+function BannerLink({ to, className, tabIndex, children }: { to: string; className?: string; tabIndex?: number; children: React.ReactNode }) {
+  return /^https?:\/\//i.test(to)
+    ? <a href={to} className={className} tabIndex={tabIndex} target="_blank" rel="noopener noreferrer">{children}</a>
+    : <Link to={to} className={className} tabIndex={tabIndex}>{children}</Link>;
+}
+
+/** One large carousel with two stacked side banners, all from the banner table. */
+function Hero({ section, categories }: { section: Section; categories: Category[] }) {
+  const slides = section.banners ?? [];
+  const sides = (section.sideBanners ?? []).slice(0, 2);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const region = useRef<HTMLDivElement>(null);
+  const count = slides.length;
+
+  useEffect(() => {
+    if (index >= count && count > 0) setIndex(0);
+  }, [count, index]);
+
+  useEffect(() => {
+    if (count < 2 || paused) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), 6500);
+    return () => window.clearInterval(timer);
+  }, [count, paused]);
+
+  const go = (next: number) => setIndex(((next % count) + count) % count);
+
+  const slideContent = (banner: Banner) => (
+    <>
+      <picture>
+        {banner.imageMobile ? <source media="(max-width: 640px)" srcSet={banner.imageMobile} /> : null}
+        <img src={banner.image ?? banner.imageMobile ?? ""} alt={banner.alt || banner.title} className="size-full object-cover" loading={banner === slides[0] ? "eager" : "lazy"} />
+      </picture>
+      <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" aria-hidden />
+      <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4 text-white sm:p-6">
+        {banner.eyebrow ? <span className="mono text-white/75">{banner.eyebrow}</span> : null}
+        <span className="display text-2xl leading-tight sm:text-3xl lg:text-4xl">{banner.title}</span>
+        {banner.subtitle ? <span className="line-clamp-2 max-w-xl text-xs text-white/80 sm:text-sm">{banner.subtitle}</span> : null}
+        {banner.cta ? <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--ink)]">{banner.cta} <ArrowRight size={13} /></span> : null}
+      </span>
+    </>
+  );
+
   return (
     <section className="border-b border-[var(--line)]">
-      <div className="wrap grid gap-8 py-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:py-16">
-        <div className="rise">
-          <p className="mono text-[var(--brand)]">One shop · Dhaka · Delivery to 64 districts</p>
-          <h1 className="display mt-3 text-[clamp(2.6rem,7vw,5.4rem)]">
-            {section.heading}
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-[var(--muted)] sm:text-lg">{section.subheading}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            <Link to="/shop" className="btn btn-primary btn-lg">Shop everything <ArrowRight size={16} /></Link>
-            <Link to="/shop?condition=used" className="btn btn-ghost btn-lg">Certified pre-owned</Link>
+      <div className="wrap py-4 sm:py-6">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="mono text-[var(--brand)]">{section.label || "Featured"}</p>
+            <h1 className="display mt-0.5 text-xl sm:text-2xl">{section.heading}</h1>
+            {section.subheading ? <p className="mt-0.5 max-w-2xl text-xs text-[var(--muted)] sm:text-sm">{section.subheading}</p> : null}
           </div>
-          <dl className="mt-8 grid max-w-xl grid-cols-2 gap-x-6 gap-y-3 border-t border-[var(--line)] pt-5 sm:grid-cols-3">
-            {[
-              { icon: <Truck size={15} />, title: "Courier everywhere", body: "Fee shown before you pay" },
-              { icon: <ShieldCheck size={15} />, title: "Written warranty", body: "From 7 days on accessories" },
-              { icon: <BadgeCheck size={15} />, title: "Checked by hand", body: "Every used device tested" },
-            ].map((item) => (
-              <div key={item.title} className="flex gap-2">
-                <span className="mt-0.5 text-[var(--brand)]">{item.icon}</span>
-                <div><dt className="text-[0.8rem] font-semibold">{item.title}</dt><dd className="text-[0.72rem] text-[var(--muted)]">{item.body}</dd></div>
-              </div>
-            ))}
-          </dl>
+          <div className="flex items-center gap-2">
+            <Link to="/shop" className="btn btn-primary btn-sm">Shop everything <ArrowRight size={14} /></Link>
+            <Link to="/shop?condition=used" className="btn btn-ghost btn-sm">Certified pre-owned</Link>
+          </div>
         </div>
-        <div className="relative">
-          {banner?.image ? (
-            <Link to={banner.link || "/shop"} className="group relative block overflow-hidden rounded-[var(--radius)]">
-              <img src={banner.image} alt={banner.title} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-5 text-white">
-                {banner.eyebrow ? <p className="mono text-white/70">{banner.eyebrow}</p> : null}
-                <p className="display mt-1 text-2xl">{banner.title}</p>
-                {banner.subtitle ? <p className="mt-1 text-sm text-white/80">{banner.subtitle}</p> : null}
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)]">{banner.cta || "Look inside"} <ArrowRight size={14} /></span>
-              </div>
-            </Link>
-          ) : (
-            <div className="relative overflow-hidden rounded-[var(--radius)] border border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]">
-              <div className="grid-lines absolute inset-0 opacity-[0.14]" aria-hidden />
-              <div className="relative p-6 sm:p-8">
-                <p className="mono text-[var(--accent)]">The condition card</p>
-                <p className="display mt-2 text-3xl">New, or honestly used.</p>
-                <p className="mt-2 text-sm text-[var(--canvas)]/70">A used phone is never sold as new here. Each one carries a grade, battery health and what is in the box.</p>
-                <ul className="mt-6 divide-y divide-white/10 border-t border-white/10 text-sm">
-                  {GRADES.map((g) => (
-                    <li key={g.grade} className="flex items-start gap-3 py-2.5">
-                      <span className="mono mt-0.5 w-7 shrink-0 text-[var(--accent)]">{g.grade}</span>
-                      <span className="text-[var(--canvas)]/75">{g.note}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+          <div
+            ref={region}
+            className="group relative overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--ink)]"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={() => setPaused(false)}
+            aria-roledescription="carousel"
+            aria-label="Featured banners"
+          >
+            <div className="relative aspect-[4/3] w-full sm:aspect-[16/9]">
+              {count ? (
+                slides.map((banner, position) => (
+                  <div key={banner.id} className={cx("absolute inset-0 transition-opacity duration-500 ease-out", position === index ? "z-10 opacity-100" : "pointer-events-none opacity-0")} aria-hidden={position !== index}>
+                    {banner.link ? <BannerLink to={banner.link} className="block size-full" tabIndex={position === index ? 0 : -1}>{slideContent(banner)}</BannerLink> : <div className="size-full">{slideContent(banner)}</div>}
+                  </div>
+                ))
+              ) : (
+                <div className="grid size-full place-items-center bg-[var(--ink)] p-6 text-center text-[var(--canvas)]">
+                  <div>
+                    {section.label ? <p className="mono text-[var(--accent)]">{section.label}</p> : null}
+                    <p className="display mt-2 text-2xl sm:text-3xl">{section.heading}</p>
+                    {section.subheading ? <p className="mx-auto mt-2 max-w-md text-sm text-[var(--canvas)]/70">{section.subheading}</p> : null}
+                    <Link to="/shop" className="btn btn-accent mt-4">Shop everything <ArrowRight size={14} /></Link>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+
+            {count > 1 ? (
+              <>
+                <button type="button" onClick={() => go(index - 1)} aria-label="Previous banner"
+                  className="absolute left-2 top-1/2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/65 focus-visible:bg-black/65">
+                  <ChevronLeft size={18} />
+                </button>
+                <button type="button" onClick={() => go(index + 1)} aria-label="Next banner"
+                  className="absolute right-2 top-1/2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/65 focus-visible:bg-black/65">
+                  <ChevronRight size={18} />
+                </button>
+                <div className="absolute inset-x-0 bottom-2 z-20 flex justify-center gap-1.5">
+                  {slides.map((banner, position) => (
+                    <button key={banner.id} type="button" onClick={() => go(position)} aria-label={`Show banner ${position + 1}`} aria-current={position === index}
+                      className={cx("h-1.5 rounded-full transition-all", position === index ? "w-6 bg-[var(--accent)]" : "w-1.5 bg-[color-mix(in_srgb,var(--canvas)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--canvas)_85%,transparent)]")} />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            {sides.length ? sides.map((banner) => (
+              <HeroSide key={banner.id} banner={banner} />
+            )) : categories.slice(0, 2).map((category) => (
+              <Link key={category.id} to={`/${category.slug}`} className="group relative flex min-h-32 flex-col justify-between overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--ink)] lg:flex-1">
+                <span className="mono text-[var(--muted)]">{category.products} {category.products === 1 ? "product" : "products"}</span>
+                <span className="display text-xl leading-tight">{category.name} <ArrowRight size={16} className="inline transition-transform group-hover:translate-x-0.5" /></span>
+                {category.blurb ? <span className="line-clamp-2 text-xs text-[var(--muted)]">{category.blurb}</span> : null}
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
+}
+
+function HeroSide({ banner }: { banner: Banner }) {
+  const body = (
+    <>
+      {banner.image || banner.imageMobile ? (
+        <picture>
+          {banner.imageMobile ? <source media="(max-width: 640px)" srcSet={banner.imageMobile} /> : null}
+          <img src={banner.image ?? banner.imageMobile ?? ""} alt={banner.alt || banner.title} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+        </picture>
+      ) : null}
+      {banner.image || banner.imageMobile ? <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden /> : null}
+      <span className={cx("relative flex h-full flex-col justify-between gap-2 p-4", banner.image || banner.imageMobile ? "text-white" : TONE_CLASS[banner.tone] ?? TONE_CLASS.ink)}>
+        <span>
+          {banner.eyebrow ? <span className={cx("mono", banner.image || banner.imageMobile ? "text-white/75" : "opacity-70")}>{banner.eyebrow}</span> : null}
+          <span className="display mt-1 block text-lg leading-tight sm:text-xl">{banner.title}</span>
+          {banner.subtitle ? <span className={cx("mt-1 block text-xs", banner.image || banner.imageMobile ? "text-white/80" : "opacity-75")}>{banner.subtitle}</span> : null}
+        </span>
+        {banner.cta ? <span className="inline-flex w-fit items-center gap-1 text-xs font-bold">{banner.cta} <ArrowRight size={13} /></span> : null}
+      </span>
+    </>
+  );
+  const className = "group relative block min-h-32 overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] transition-colors hover:border-[var(--ink)] lg:min-h-0 lg:flex-1";
+  return banner.link ? <BannerLink to={banner.link} className={className}>{body}</BannerLink> : <div className={className}>{body}</div>;
 }
 
 function Categories({ section }: { section: Section }) {
@@ -164,7 +260,7 @@ export function HomePage() {
     <div>
       {sections.map((section) => {
         switch (section.key) {
-          case "hero": return <Hero key={section.key} section={section} />;
+          case "hero": return <Hero key={section.key} section={section} categories={(sections.find((item) => item.key === "categories")?.categories ?? []) as Category[]} />;
           case "categories": return <Categories key={section.key} section={section} />;
           case "used_devices":
             return (
@@ -260,6 +356,9 @@ export function HomePage() {
               return (
                 <section key={section.key} className={cx("wrap py-12", section.key === "offers" && "border-y border-[var(--line)]")}>
                   <SectionHead eyebrow={section.label} title={section.heading} body={section.subheading} to={section.key === "offers" ? "/shop?onSale=1" : "/shop"} />
+                  {section.key === "offers" && section.banners?.length ? (
+                    <div className="mb-4 grid gap-3 sm:grid-cols-2">{section.banners.map((banner) => <BannerStrip key={banner.id} banner={banner} />)}</div>
+                  ) : null}
                   <ProductGrid products={section.products} />
                 </section>
               );

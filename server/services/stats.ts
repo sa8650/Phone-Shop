@@ -103,6 +103,7 @@ export async function overview(db: Db, range: Range) {
       drafts: (await db.one<{ n: number }>("SELECT COUNT(*) n FROM products WHERE status = 'draft'"))?.n ?? 0,
       reviewsPending: (await db.one<{ n: number }>("SELECT COUNT(*) n FROM reviews WHERE status = 'pending'"))?.n ?? 0,
       messagesNew: (await db.one<{ n: number }>("SELECT COUNT(*) n FROM contact_messages WHERE status = 'new'"))?.n ?? 0,
+      chatsUnread: (await db.one<{ n: number }>("SELECT COALESCE(SUM(staff_unread), 0) n FROM conversations WHERE status <> 'closed'"))?.n ?? 0,
       paymentsToVerify: (await db.one<{ n: number }>("SELECT COUNT(*) n FROM payments WHERE status = 'awaiting_verification'"))?.n ?? 0,
       returnsOpen: (await db.one<{ n: number }>("SELECT COUNT(*) n FROM return_requests WHERE status IN ('requested','approved','received')"))?.n ?? 0,
     },

@@ -89,13 +89,14 @@ const FALLBACK_SITE: SessionData["site"] = overlay({
   headerLayout: "split", footerTone: "dark", showConditionBadges: true,
   navigation: { header: [], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink" } },
   seo: { defaultTitle: "Voltra", defaultDescription: "", allowIndexing: true },
-  general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true },
+  general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true, emailVerificationRequired: true },
 } as SessionData["site"], BOOT.site);
 
 const FALLBACK_SHOP: SessionData["shop"] = {
   legalName: "", address: "", phone: "", supportEmail: "", openingHours: "", serviceHours: "",
   currency: { code: "BDT", symbol: "৳", decimals: 0 }, tax: { enabled: false, label: "VAT", percent: 0, included: true },
-  payments: { enabled: [], instructions: {} as never, accounts: {} as never, advanceMode: "none", advanceAmount: 0, codFee: 0, verificationNote: "", allowProof: true },
+  paymentMethods: [],
+  payments: { enabled: [], instructions: {}, accounts: {}, advanceMode: "none", advanceAmount: 0, codFee: 0, codEnabled: true, verificationNote: "", allowProof: true },
   delivery: { pickup: { enabled: false, location: "", hours: "", instructions: "" }, estimate: { minDays: 1, maxDays: 4 } },
   orders: { allowCustomerCancel: true },
   afterSales: { returnWindowDays: 7, newWarrantyMonths: 12, usedWarrantyDays: 30, replacementWithinDays: 3 },

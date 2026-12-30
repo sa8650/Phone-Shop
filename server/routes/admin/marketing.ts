@@ -110,9 +110,15 @@ adminMarketing.delete("/coupons/:id", async (c) => {
 
 adminMarketing.get("/banners", async (c) => {
   requirePermission(c, "promotions.manage");
-  const rows = await c.var.db.all<{ id: string; placement: string; eyebrow: string; title: string; subtitle: string; link: string; cta_label: string; tone: string; position: number; is_active: number; starts_at: number | null; ends_at: number | null; image_asset_id: string | null; image_key: string | null }>(
-    `SELECT b.*, m.object_key image_key FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id ORDER BY b.placement, b.position`);
-  return c.json({ banners: rows.map((b) => ({ ...b, image: b.image_key ? `/media/${b.image_key}` : null })) });
+  const rows = await c.var.db.all<{ id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string; position: number; is_active: number; starts_at: number | null; ends_at: number | null; image_asset_id: string | null; image_key: string | null; image_mobile_asset_id: string | null; image_mobile_key: string | null }>(
+    `SELECT b.*, m.object_key image_key, mm.object_key image_mobile_key
+     FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
+     ORDER BY b.placement, b.slot, b.position`);
+  return c.json({ banners: rows.map((b) => ({
+    ...b,
+    image: b.image_key ? `/media/${b.image_key}` : null,
+    imageMobile: b.image_mobile_key ? `/media/${b.image_mobile_key}` : null,
+  })) });
 });
 
 const bannerSchema = z.object({
@@ -121,7 +127,10 @@ const bannerSchema = z.object({
   title: text("Title", 3, 120),
   subtitle: z.string().trim().max(240).optional().default(""),
   imageAssetId: z.string().trim().max(60).optional().default(""),
-  link: z.string().trim().max(300).optional().default(""),
+  imageMobileAssetId: z.string().trim().max(60).optional().default(""),
+  alt: z.string().trim().max(160).optional().default(""),
+  slot: z.enum(["", "hero_side", "offers"]).optional().default(""),
+  link: z.string().trim().max(300).optional().default("").refine((value) => !value || (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value), "Use a path that starts with / or a full http(s) address."),
   ctaLabel: z.string().trim().max(40).optional().default(""),
   tone: z.enum(["ink", "brand", "accent", "paper"]).optional().default("ink"),
   position: z.number().int().min(0).max(99).optional().default(0),
@@ -134,13 +143,16 @@ adminMarketing.post("/banners", async (c) => {
   requirePermission(c, "promotions.manage");
   const input = await readBody(c, bannerSchema);
   if (input.imageAssetId) await assertAssets(c, [input.imageAssetId], ["banner"]);
+  if (input.imageMobileAssetId) await assertAssets(c, [input.imageMobileAssetId], ["banner"]);
   if (input.startsAt && input.endsAt && input.endsAt <= input.startsAt) throw badRequest("The banner must end after it starts.", "WINDOW");
+  const slot = input.placement === "home_strip" ? (input.slot || "hero_side") : "";
+  if (input.placement === "home_hero" && !input.imageAssetId && !input.title) throw badRequest("Add a title or a desktop image for the slide.", "BANNER_CONTENT");
   const id = newId("bnr");
   const now = Date.now();
   await c.var.db.batch([
     c.var.db.stmt(
-      "INSERT INTO banners (id, placement, eyebrow, title, subtitle, image_asset_id, link, cta_label, tone, position, is_active, starts_at, ends_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-      id, input.placement, input.eyebrow, input.title, input.subtitle, input.imageAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.startsAt, input.endsAt, now, now,
+      "INSERT INTO banners (id, placement, slot, eyebrow, title, subtitle, alt_text, image_asset_id, image_mobile_asset_id, link, cta_label, tone, position, is_active, starts_at, ends_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      id, input.placement, slot, input.eyebrow, input.title, input.subtitle, input.alt, input.imageAssetId || null, input.imageMobileAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.startsAt, input.endsAt, now, now,
     ),
     auditStmt(c, "banner.create", "banner", id, `Banner ${input.title} created`, { placement: input.placement }),
   ]);
@@ -151,21 +163,51 @@ adminMarketing.put("/banners/:id", async (c) => {
   requirePermission(c, "promotions.manage");
   const input = await readBody(c, bannerSchema);
   if (input.imageAssetId) await assertAssets(c, [input.imageAssetId], ["banner"]);
-  const old = await c.var.db.one<{ image_asset_id: string | null }>("SELECT image_asset_id FROM banners WHERE id = ?", c.req.param("id"));
+  if (input.imageMobileAssetId) await assertAssets(c, [input.imageMobileAssetId], ["banner"]);
+  if (input.startsAt && input.endsAt && input.endsAt <= input.startsAt) throw badRequest("The banner must end after it starts.", "WINDOW");
+  const old = await c.var.db.one<{ image_asset_id: string | null; image_mobile_asset_id: string | null; placement: string }>("SELECT image_asset_id, image_mobile_asset_id, placement FROM banners WHERE id = ?", c.req.param("id"));
   if (!old) throw notFound("That banner");
+  const slot = input.placement === "home_strip" ? (input.slot || "hero_side") : "";
   await c.var.db.run(
-    "UPDATE banners SET placement = ?, eyebrow = ?, title = ?, subtitle = ?, image_asset_id = ?, link = ?, cta_label = ?, tone = ?, position = ?, is_active = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ?",
-    input.placement, input.eyebrow, input.title, input.subtitle, input.imageAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.startsAt, input.endsAt, Date.now(), c.req.param("id"),
+    "UPDATE banners SET placement = ?, slot = ?, eyebrow = ?, title = ?, subtitle = ?, alt_text = ?, image_asset_id = ?, image_mobile_asset_id = ?, link = ?, cta_label = ?, tone = ?, position = ?, is_active = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ?",
+    input.placement, slot, input.eyebrow, input.title, input.subtitle, input.alt, input.imageAssetId || null, input.imageMobileAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.startsAt, input.endsAt, Date.now(), c.req.param("id"),
   );
   if (old.image_asset_id && old.image_asset_id !== input.imageAssetId) await deleteUnusedAssets(c, [old.image_asset_id]);
+  if (old.image_mobile_asset_id && old.image_mobile_asset_id !== input.imageMobileAssetId) await deleteUnusedAssets(c, [old.image_mobile_asset_id]);
+  return c.json({ ok: true });
+});
+
+adminMarketing.post("/banners/reorder", async (c) => {
+  requirePermission(c, "promotions.manage");
+  const input = await readBody(c, z.object({ ids: z.array(z.string().trim().min(3).max(60)).min(1).max(60), placement: z.enum(["home_hero", "home_strip", "category", "checkout"]), slot: z.enum(["", "hero_side", "offers"]).optional().default("") }));
+  const now = Date.now();
+  await c.var.db.batch([
+    ...input.ids.map((id, index) => c.var.db.stmt(
+      "UPDATE banners SET position = ?, placement = ?, slot = CASE WHEN ? = 'home_strip' THEN ? ELSE '' END, updated_at = ? WHERE id = ?",
+      (index + 1) * 10, input.placement, input.placement, input.slot, now, id)),
+    auditStmt(c, "banner.reorder", "banner", input.placement, `Banners reordered for ${input.placement}`, { count: input.ids.length }),
+  ]);
+  return c.json({ ok: true });
+});
+
+adminMarketing.patch("/banners/:id/active", async (c) => {
+  requirePermission(c, "promotions.manage");
+  const input = await readBody(c, z.object({ isActive: z.boolean() }));
+  const existing = await c.var.db.one("SELECT 1 FROM banners WHERE id = ?", c.req.param("id"));
+  if (!existing) throw notFound("That banner");
+  await c.var.db.batch([
+    c.var.db.stmt("UPDATE banners SET is_active = ?, updated_at = ? WHERE id = ?", input.isActive, Date.now(), c.req.param("id")),
+    auditStmt(c, "banner.active", "banner", c.req.param("id"), input.isActive ? "Banner activated" : "Banner deactivated", {}),
+  ]);
   return c.json({ ok: true });
 });
 
 adminMarketing.delete("/banners/:id", async (c) => {
   requirePermission(c, "promotions.manage");
-  const old = await c.var.db.one<{ image_asset_id: string | null }>("SELECT image_asset_id FROM banners WHERE id = ?", c.req.param("id"));
+  const old = await c.var.db.one<{ image_asset_id: string | null; image_mobile_asset_id: string | null }>("SELECT image_asset_id, image_mobile_asset_id FROM banners WHERE id = ?", c.req.param("id"));
   await c.var.db.run("DELETE FROM banners WHERE id = ?", c.req.param("id"));
   if (old?.image_asset_id) await deleteUnusedAssets(c, [old.image_asset_id]);
+  if (old?.image_mobile_asset_id) await deleteUnusedAssets(c, [old.image_mobile_asset_id]);
   return c.json({ ok: true });
 });
 
@@ -220,7 +262,7 @@ adminMarketing.put("/homepage/announcement", async (c) => {
   const input = await readBody(c, z.object({
     enabled: z.boolean().optional().default(false),
     text: z.string().trim().max(160).optional().default(""),
-    link: z.string().trim().max(300).optional().default(""),
+    link: z.string().trim().max(300).optional().default("").refine((value) => !value || (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value), "Use a path that starts with / or a full http(s) address."),
     tone: z.enum(["ink", "brand", "accent"]).optional().default("ink"),
   }));
   const { saveSettings } = await import("../../lib/settings");

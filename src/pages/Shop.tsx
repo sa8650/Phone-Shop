@@ -7,6 +7,7 @@ import { useSession } from "../lib/session";
 import { useDocumentTitle } from "../lib/hooks";
 import type { ProductCardData, SpecFilter } from "../lib/types";
 import { ProductGrid } from "../components/ProductCard";
+import { BannerStrip, type PublicBanner } from "../components/BannerStrip";
 import { Button, Empty, ErrorNote, Loading, Pagination, Select, cx } from "../components/ui";
 import { CATEGORY_PATHS, SORT_OPTIONS } from "../lib/nav";
 
@@ -18,7 +19,7 @@ interface Facets {
 }
 interface Listed {
   items: ProductCardData[]; total: number; page: number; pageSize: number; pages: number;
-  facets: Facets; category: { slug: string; name: string; description: string; blurb: string } | null; specFilters: SpecFilter[];
+  facets: Facets; category: { slug: string; name: string; description: string; blurb: string } | null; specFilters: SpecFilter[]; categoryBanner?: PublicBanner | null;
 }
 
 export function ShopPage({ search: isSearch }: { search?: boolean }) {
@@ -158,6 +159,8 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
           </label>
         </div>
       </div>
+
+      {!isSearch && data?.category && data.categoryBanner ? <BannerStrip banner={data.categoryBanner} className="mb-5" /> : null}
 
       {isSearch ? (
         <form className="mb-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); const value = new FormData(e.currentTarget).get("q"); setParam("q", String(value ?? "")); }}>

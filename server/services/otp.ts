@@ -35,7 +35,7 @@ export async function issueOtp(c: Ctx, user: { id: string; email: string; fullNa
 /** Checks a code once. A wrong guess uses up an attempt; a used or expired code never works twice. */
 export async function verifyOtp(c: Ctx, userId: string, purpose: "verify_email" | "reset_password", code: string): Promise<void> {
   const row = await c.var.db.one<OtpRow>(
-    "SELECT id, code_hash, attempts, max_attempts, expires_at, consumed_at FROM email_otps WHERE user_id = ? AND purpose = ? ORDER BY created_at DESC LIMIT 1",
+    "SELECT id, code_hash, attempts, max_attempts, expires_at, consumed_at FROM email_otps WHERE user_id = ? AND purpose = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
     userId, purpose,
   );
   if (!row) throw badRequest("Ask for a new code.", "OTP_MISSING");

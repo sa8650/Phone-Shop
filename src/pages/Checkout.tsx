@@ -1,24 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowLeft, Check, Lock, MapPin, Truck } from "lucide-react";
-import { ApiError, get, post } from "../lib/api";
+import { ArrowLeft, Check, Copy, Lock, MapPin, Truck, Upload, X } from "lucide-react";
+import { ApiError, get, post, uploadImage } from "../lib/api";
 import { useAsync, useDocumentTitle } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { money } from "../lib/format";
-import type { Address, CartData, OrderMessage, Quote } from "../lib/types";
+import type { Address, CartData, OrderMessage, PublicPaymentMethod, Quote } from "../lib/types";
 import { Alert, Button, Checkbox, ErrorNote, Field, Input, Loading, Price, Select, cx } from "../components/ui";
+import { BannerStrip } from "../components/BannerStrip";
 import { DISTRICTS, areasOf, divisionOf } from "../../shared/locations";
-import type { PaymentMethod } from "../../shared/domain";
 
 interface FormState {
   fullName: string; phone: string; email: string; addressLine: string; district: string; area: string; postalCode: string; instructions: string;
-  notes: string; deliveryMethod: "courier" | "pickup"; paymentMethod: PaymentMethod; paymentReference: string; paymentSender: string;
+  notes: string; deliveryMethod: "courier" | "pickup"; paymentMethod: string; paymentReference: string; paymentSender: string; paymentProofAssetId: string;
 }
 
 const empty: FormState = {
   fullName: "", phone: "", email: "", addressLine: "", district: "", area: "", postalCode: "", instructions: "",
-  notes: "", deliveryMethod: "courier", paymentMethod: "cod", paymentReference: "", paymentSender: "",
+  notes: "", deliveryMethod: "courier", paymentMethod: "cod", paymentReference: "", paymentSender: "", paymentProofAssetId: "",
 };
 
 export function CheckoutPage() {
@@ -44,16 +44,29 @@ export function CheckoutPage() {
     get<{ addresses: Address[] }>("/account").then((data) => setSavedAddresses(data.addresses)).catch(() => undefined);
   }, [user]);
 
+  const methods = useMemo<PublicPaymentMethod[]>(() => {
+    const list: PublicPaymentMethod[] = [];
+    if (quote.data?.codEnabled ?? shop.payments.codEnabled) {
+      list.push({ id: "cod", label: "Cash on delivery", kind: "custom", instructions: "Pay the courier when the parcel arrives. Nothing is due now.", accountNumber: "", accountName: "", bankName: "", network: "", requirements: [] });
+    }
+    list.push(...(quote.data?.paymentMethods ?? []));
+    return list;
+  }, [quote.data, shop.payments.codEnabled]);
+
   useEffect(() => {
-    const available = quote.data?.paymentMethods ?? [];
-    if (available.length && !available.includes(form.paymentMethod)) setForm((current) => ({ ...current, paymentMethod: available[0]! }));
-  }, [quote.data, form.paymentMethod]);
+    if (methods.length && !methods.some((method) => method.id === form.paymentMethod)) {
+      setForm((current) => ({ ...current, paymentMethod: methods[0]!.id, paymentReference: "", paymentSender: "", paymentProofAssetId: "" }));
+    }
+  }, [methods, form.paymentMethod]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
   const areas = useMemo(() => areasOf(form.district), [form.district]);
   const total = quote.data?.total ?? 0;
   const items = cart.data?.items ?? [];
-  const needsReference = form.paymentMethod !== "cod" && (quote.data?.advance ?? 0) > 0;
+  const selectedMethod = methods.find((method) => method.id === form.paymentMethod) ?? null;
+  const needsReference = Boolean(selectedMethod?.requirements.includes("reference")) || (form.paymentMethod !== "cod" && (quote.data?.advance ?? 0) > 0);
+  const needsSender = Boolean(selectedMethod?.requirements.includes("senderNumber"));
+  const needsProof = Boolean(selectedMethod?.requirements.includes("proof"));
 
   const applyAddress = (address: Address) => {
     setForm((current) => ({
@@ -86,7 +99,9 @@ export function CheckoutPage() {
       if (!form.district) local.district = "Choose a district.";
       if (!form.area) local.area = "Choose a city or upazila.";
     }
-    if (needsReference && form.paymentReference.trim().length < 4) local.paymentReference = "Enter the transaction ID from your payment.";
+    if (needsReference && form.paymentReference.trim().length < 4) local.paymentReference = "Enter the transaction or reference ID from your payment.";
+    if (needsSender && form.paymentSender.trim().length < 6) local.paymentSender = "Enter the wallet or account number you paid from.";
+    if (needsProof && !form.paymentProofAssetId) local.paymentProofAssetId = "Attach the receipt screenshot this method asks for.";
     if (Object.keys(local).length) { setFields(local); setError("Check the highlighted fields."); return; }
 
     setBusy(true);
@@ -102,7 +117,7 @@ export function CheckoutPage() {
         },
         email: form.email, notes: form.notes, deliveryMethod: form.deliveryMethod, paymentMethod: form.paymentMethod,
         couponCode: appliedCoupon, expectedTotal: total,
-        paymentReference: form.paymentReference, paymentSender: form.paymentSender,
+        paymentReference: form.paymentReference, paymentSender: form.paymentSender, paymentProofAssetId: form.paymentProofAssetId,
       });
       sessionStorage.removeItem("voltra:checkout-key");
       await refresh();
@@ -125,7 +140,19 @@ export function CheckoutPage() {
     );
   }
 
-  const account = shop.payments.accounts[form.paymentMethod];
+  const copy = async (value: string) => {
+    try { await navigator.clipboard?.writeText(value); push("Copied"); } catch { push("Copy is blocked in this browser"); }
+  };
+  const uploadProof = async (file: File | null) => {
+    if (!file) return;
+    setBusy(true); setError(null);
+    try {
+      const asset = await uploadImage("payment_proof", file);
+      set("paymentProofAssetId", asset.id);
+      push("Payment proof attached");
+    } catch (err) { setError(err instanceof Error ? err.message : "The proof could not be uploaded."); }
+    finally { setBusy(false); }
+  };
 
   return (
     <div className="wrap py-8">
@@ -137,6 +164,8 @@ export function CheckoutPage() {
         </div>
         <span className="chip chip-ok"><Lock size={12} /> Secure, same-site cookies</span>
       </div>
+
+      {quote.data?.banner ? <BannerStrip banner={quote.data.banner} className="mb-5" /> : null}
 
       <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1.45fr_1fr]" noValidate>
         <div className="space-y-4">
@@ -200,30 +229,64 @@ export function CheckoutPage() {
 
           <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2"><span className="mono grid size-6 place-items-center rounded-full bg-[var(--ink)] text-[var(--canvas)]">2</span><h2 className="display text-lg">Payment</h2></div>
-            {(quote.data?.paymentMethods ?? []).length === 0 ? <Alert tone="warn">No payment method is open right now. Contact the shop and we will arrange it.</Alert> : (
+            {methods.length === 0 ? <Alert tone="warn">No payment method is available for this checkout. If a method needs a receipt screenshot, sign in with a verified email; otherwise contact the shop and we will arrange it.</Alert> : (
               <div className="grid gap-2">
-                {shop.payments.enabled.map((method) => (
-                  <label key={method.id} className={cx("flex cursor-pointer items-start gap-3 rounded-[calc(var(--radius)*0.6)] border p-3", form.paymentMethod === method.id ? "border-[var(--ink)] bg-[var(--soft)]" : "border-[var(--line)]")}>
-                    <input type="radio" name="payment" value={method.id} checked={form.paymentMethod === method.id} onChange={() => set("paymentMethod", method.id)} className="mt-1 accent-[var(--brand)]" />
+                {methods.map((method) => (
+                  <label key={method.id} className={cx("flex cursor-pointer items-start gap-3 rounded-[calc(var(--radius)*0.6)] border p-3 transition-colors", form.paymentMethod === method.id ? "border-[var(--ink)] bg-[var(--soft)]" : "border-[var(--line)] hover:border-[var(--line-strong)]")}>
+                    <input type="radio" name="payment" value={method.id} checked={form.paymentMethod === method.id} onChange={() => setForm((current) => ({ ...current, paymentMethod: method.id, paymentReference: "", paymentSender: "", paymentProofAssetId: "" }))} className="mt-1 accent-[var(--brand)]" />
                     <span className="flex-1">
                       <span className="block text-sm font-semibold">{method.label}</span>
-                      <span className="block text-xs text-[var(--muted)]">{shop.payments.instructions[method.id] || (method.id === "cod" ? "Pay the courier when the parcel arrives." : "Pay first, then tell us the transaction ID.")}</span>
-                      {form.paymentMethod === method.id && method.id !== "cod" && account?.number ? (
-                        <span className="mt-1 block text-xs font-semibold">{account.bank || account.type} · {account.number}{account.holder ? ` · ${account.holder}` : ""}</span>
-                      ) : null}
+                      <span className="block text-xs text-[var(--muted)]">{method.instructions || (method.id === "cod" ? "Pay the courier when the parcel arrives." : "Pay first, then tell us the transaction or reference ID.")}</span>
                     </span>
-                    {form.paymentMethod === method.id ? <Check size={16} className="mt-0.5 text-[var(--brand)]" /> : null}
+                    {form.paymentMethod === method.id ? <Check size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" /> : null}
                   </label>
                 ))}
               </div>
             )}
-            {needsReference ? (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <Field label="Transaction ID" error={fields.paymentReference} htmlFor="paymentReference" hint="From your wallet or bank receipt."><Input id="paymentReference" value={form.paymentReference} aria-invalid={Boolean(fields.paymentReference)} onChange={(e) => set("paymentReference", e.target.value)} /></Field>
-                <Field label="Sender number" optional htmlFor="paymentSender"><Input id="paymentSender" value={form.paymentSender} onChange={(e) => set("paymentSender", e.target.value)} /></Field>
+            {selectedMethod && selectedMethod.id !== "cod" ? (
+              <div className="mt-3 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--soft)] p-3 text-xs">
+                <p className="mono mb-1.5 text-[var(--muted)]">Send your payment to</p>
+                <div className="grid gap-1">
+                  {[["Account", selectedMethod.accountNumber], ["Account name", selectedMethod.accountName], ["Bank", selectedMethod.bankName], ["Network", selectedMethod.network]]
+                    .filter(([, value]) => Boolean(value))
+                    .map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--muted)]">{label}</span>
+                        <span className="flex items-center gap-1.5 text-right font-semibold break-anywhere">{value}<button type="button" onClick={() => void copy(value!)} className="text-[var(--muted)] hover:text-[var(--brand)]" aria-label={`Copy ${label}`}><Copy size={12} /></button></span>
+                      </div>
+                    ))}
+                </div>
+                {selectedMethod.kind === "crypto" ? <p className="mt-2 text-[var(--warn)]">Only send the listed coin on the listed network. Never share a wallet private key or seed phrase with anyone, including us.</p> : null}
+                {selectedMethod.requirements.length ? <p className="mt-2 text-[var(--muted)]">After paying, add the {selectedMethod.requirements.includes("reference") ? "transaction ID" : "details"}{selectedMethod.requirements.includes("proof") ? " and the screenshot below" : ""} below.</p> : null}
               </div>
             ) : null}
-            <p className="mt-3 text-xs text-[var(--muted)]">{shop.payments.verificationNote || "We check every advance payment against our statement before the order is confirmed."}</p>
+            {needsReference || needsSender ? (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {needsReference ? <Field label="Transaction / reference ID" error={fields.paymentReference} htmlFor="paymentReference" hint="From your wallet, exchange or bank receipt."><Input id="paymentReference" value={form.paymentReference} aria-invalid={Boolean(fields.paymentReference)} onChange={(e) => set("paymentReference", e.target.value)} autoComplete="off" /></Field> : null}
+                {needsSender ? <Field label="Paid from" error={fields.paymentSender} htmlFor="paymentSender" hint="The wallet or account number you sent from."><Input id="paymentSender" value={form.paymentSender} aria-invalid={Boolean(fields.paymentSender)} onChange={(e) => set("paymentSender", e.target.value)} inputMode="tel" autoComplete="off" /></Field> : null}
+              </div>
+            ) : null}
+            {selectedMethod && selectedMethod.id !== "cod" && shop.payments.allowProof ? (
+              <div className="mt-3">
+                <span className="field-label">Payment proof {needsProof ? <span className="font-normal text-[var(--danger)]">· required</span> : <span className="font-normal text-[var(--muted)]">· optional</span>}</span>
+                {!user ? (
+                  <p className="text-xs text-[var(--muted)]">Sign in with a verified email to attach a receipt screenshot. You can also place the order and send it to us afterwards.</p>
+                ) : form.paymentProofAssetId ? (
+                  <div className="flex items-center gap-2 rounded-[calc(var(--radius)*0.5)] border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs">
+                    <Check size={14} className="text-[var(--ok)]" /> Attached
+                    <button type="button" className="ml-auto text-[var(--muted)] hover:text-[var(--danger)]" onClick={() => set("paymentProofAssetId", "")} aria-label="Remove proof"><X size={14} /></button>
+                  </div>
+                ) : (
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-[calc(var(--radius)*0.5)] border border-dashed border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--brand)]">
+                    <Upload size={14} /> Attach a screenshot
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void uploadProof(e.target.files?.[0] ?? null)} />
+                  </label>
+                )}
+                <p className="field-hint">JPG, PNG or WebP. Staff see it only while checking this payment.</p>
+                {fields.paymentProofAssetId ? <p className="field-error">{fields.paymentProofAssetId}</p> : null}
+              </div>
+            ) : null}
+            <p className="mt-3 text-xs text-[var(--muted)]">{shop.payments.verificationNote || "We check every transfer against our own statement before the order is confirmed."}</p>
           </section>
 
           <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
@@ -268,7 +331,7 @@ export function CheckoutPage() {
             {quote.data?.issues.length ? <p className="mt-2 text-xs text-[var(--danger)]">{quote.data.issues[0]}</p> : null}
 
             <ErrorNote error={error ? new ApiError(422, "CHECK", error) : null} />
-            <Button type="submit" size="lg" className="mt-3 w-full" loading={busy} disabled={!quote.data || quote.data.issues.length > 0 || (quote.data?.paymentMethods.length ?? 0) === 0}>
+            <Button type="submit" size="lg" className="mt-3 w-full" loading={busy} disabled={!quote.data || quote.data.issues.length > 0 || methods.length === 0}>
               Place order · {money(total)}
             </Button>
             <p className="mt-2 text-center text-[0.68rem] text-[var(--muted)]">Placing the order does not take any money. {form.paymentMethod === "cod" ? "You pay the courier." : "Our team verifies the transfer first."}</p>

@@ -8,7 +8,7 @@ import { useToast } from "../lib/toast";
 import { dateTime, money } from "../lib/format";
 import type { OrderDetail, OrderItem } from "../lib/types";
 import { Alert, Button, Copy, Empty, ErrorNote, Field, Input, Loading, Modal, Pill, Select, Textarea, cx } from "../components/ui";
-import { CUSTOMER_CANCEL_REASONS, RETURN_REASONS, TRACK_STEPS, type PaymentMethod } from "../../shared/domain";
+import { CUSTOMER_CANCEL_REASONS, RETURN_REASONS, TRACK_STEPS } from "../../shared/domain";
 
 const STEP_LABEL: Record<string, string> = {
   pending: "Order placed", confirmed: "Confirmed", processing: "Preparing", ready_to_ship: "Ready to ship",
@@ -40,7 +40,7 @@ export function OrderPage() {
     );
   }
   if (!data) return null;
-  const { order, items, events, payments, deliveries, returns } = data;
+  const { order, items, events, payments, deliveries, returns, paymentMethodDetails } = data;
   const active = deliveries[0];
   const stepIndex = TRACK_STEPS.indexOf(order.status);
   const exceptional = ["cancelled", "return_requested", "returned", "refunded"].includes(order.status);
@@ -159,7 +159,7 @@ export function OrderPage() {
           {["unpaid", "partially_paid", "failed", "cod_due"].includes(order.paymentStatus) && ["pending", "awaiting_payment", "payment_verification"].includes(order.status) ? (
             <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <h2 className="display text-lg">Payment</h2>
-              <p className="mt-1 text-xs text-[var(--muted)]">{order.paymentMethod === "cod" ? `Cash on delivery${order.advanceExpected ? `, with ${money(order.advanceExpected)} due up front` : ""}.` : "Send the money, then record the transaction ID here."}</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">{order.paymentMethod === "cod" ? `Cash on delivery${order.advanceExpected ? `, with ${money(order.advanceExpected)} due up front` : ""}.` : `Send the money with ${order.paymentMethodLabel}, then record the transaction ID here.`}</p>
               <Button className="mt-3 w-full" onClick={() => setPayOpen(true)}>Record a payment</Button>
             </div>
           ) : null}
@@ -170,7 +170,7 @@ export function OrderPage() {
               {payments.map((payment) => (
                 <li key={payment.id} className="flex items-start justify-between gap-2 border-b border-[var(--line)] pb-2 last:border-0">
                   <div>
-                    <p className="font-semibold">{money(payment.amount_minor)} · {payment.method}</p>
+                    <p className="font-semibold">{money(payment.amount_minor)} · {paymentMethodDetails?.label ?? payment.method}</p>
                     <p className="text-xs text-[var(--muted)]">{payment.reference || payment.kind}{payment.sender_number ? ` · from ${payment.sender_number}` : ""}</p>
                     <p className="text-[0.68rem] text-[var(--muted)]">{payment.rejection_reason || payment.note}</p>
                   </div>
@@ -267,7 +267,7 @@ export function OrderPage() {
     );
   }
 
-  function PaymentModal({ open, onClose, method, due }: { open: boolean; onClose: () => void; method: PaymentMethod; due: number }) {
+  function PaymentModal({ open, onClose, method, due }: { open: boolean; onClose: () => void; method: string; due: number }) {
     const [amount, setAmount] = useState(String(Math.round(due) / 100));
     const [reference, setReference] = useState("");
     const [sender, setSender] = useState("");
@@ -285,6 +285,16 @@ export function OrderPage() {
       }}>Send for verification</Button></>}>
         <div className="space-y-3">
           <p className="text-sm text-[var(--muted)]">We only mark an order paid after matching the transaction in our own statement. Nothing here claims money has been received.</p>
+          {paymentMethodDetails ? (
+            <div className="rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--soft)] p-3 text-xs">
+              <p className="font-semibold">{paymentMethodDetails.label}</p>
+              {paymentMethodDetails.instructions ? <p className="mt-0.5 text-[var(--muted)]">{paymentMethodDetails.instructions}</p> : null}
+              {[["Account", paymentMethodDetails.accountNumber], ["Account name", paymentMethodDetails.accountName], ["Bank", paymentMethodDetails.bankName], ["Network", paymentMethodDetails.network]]
+                .filter(([, value]) => Boolean(value))
+                .map(([label, value]) => <p key={label} className="mt-0.5"><span className="text-[var(--muted)]">{label}: </span><span className="font-semibold break-anywhere">{value}</span></p>)}
+              {paymentMethodDetails.kind === "crypto" ? <p className="mt-1 text-[var(--warn)]">Never share a wallet private key or seed phrase with anyone.</p> : null}
+            </div>
+          ) : null}
           <Field label="Amount paid" htmlFor="pay-amount" hint={`Due now: ${money(due)}`}><Input id="pay-amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></Field>
           <Field label="Transaction ID" htmlFor="pay-ref"><Input id="pay-ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. BK8H2K9L" /></Field>
           <Field label="Sender number" optional htmlFor="pay-sender"><Input id="pay-sender" value={sender} onChange={(e) => setSender(e.target.value)} inputMode="tel" /></Field>

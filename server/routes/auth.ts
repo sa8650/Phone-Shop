@@ -8,7 +8,7 @@ import { auditStmt } from "../lib/notify";
 import { limit } from "../lib/ratelimit";
 import { clearSessionCookie, createSession, csrfToken, loadUser, requireUser } from "../lib/session";
 import { getSettings } from "../lib/settings";
-import { email as emailField, otp as otpField, password as passwordField, phone as phoneField, readBody, text } from "../lib/validate";
+import { email as emailField, optionalPhone, otp as otpField, password as passwordField, readBody, text } from "../lib/validate";
 import { mergeGuestCart } from "../services/cart";
 import { issueOtp, verifyOtp } from "../services/otp";
 import { publicSettings, sessionCounts } from "../services/presentation";
@@ -22,7 +22,7 @@ const registerSchema = z.object({
   fullName: text("Full name", 2, 100),
   email: emailField,
   password: passwordField,
-  phone: phoneField,
+  phone: optionalPhone,
   acceptTerms: z.literal(true, { error: "Accept the terms to create an account." }),
   marketingOptIn: z.boolean().optional().default(false),
 });
@@ -61,10 +61,18 @@ auth.post("/register", async (c) => {
   }
   const now = Date.now();
   const userId = newId("usr");
+  const verifyRequired = site.general.emailVerificationRequired;
   await c.var.db.run(
-    "INSERT INTO users (id, email, full_name, phone, password_hash, marketing_opt_in, status, created_at, updated_at) VALUES (?,?,?,?,?,?,'active',?,?)",
-    userId, input.email, input.fullName, input.phone, await hashPassword(c.env, input.password), input.marketingOptIn, now, now,
+    "INSERT INTO users (id, email, full_name, phone, password_hash, email_verified_at, marketing_opt_in, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,'active',?,?)",
+    userId, input.email, input.fullName, input.phone || null, await hashPassword(c.env, input.password), verifyRequired ? null : now, input.marketingOptIn, now, now,
   );
+  if (!verifyRequired) {
+    // The shop has turned verification off, so the new account is usable immediately.
+    c.set("user", await loadUser(c, await createSession(c, userId)));
+    await mergeGuestCart(c, userId);
+    background(c, () => sendEmail(c, { to: input.email, template: templates.welcome(input.fullName), userId }));
+    return c.json({ ok: true, email: input.email, next: "signed-in", message: "Your account is ready.", ...(await sessionPayload(c)) });
+  }
   const otp = await issueOtp(c, { id: userId, email: input.email, fullName: input.fullName }, "verify_email");
   return c.json({
     ok: true, email: input.email, next: "verify",
@@ -109,7 +117,16 @@ auth.post("/login", async (c) => {
   const ok = user ? await verifyPassword(user.password_hash, input.password) : await verifyPassword(await decoyHash(c.env), input.password);
   if (!user || !ok) throw new AppError(401, "INVALID_CREDENTIALS", "That email and password do not match an account.");
   if (user.status !== "active") throw forbidden(user.status === "suspended" ? "This account is suspended. Contact us if you think that is a mistake." : "This account is closed.", "ACCOUNT_INACTIVE");
-  if (!user.email_verified_at) throw forbidden("Confirm your email address before signing in.", "EMAIL_UNVERIFIED");
+  const { site } = await getSettings(c.var.db);
+  if (!user.email_verified_at) {
+    if (site.general.emailVerificationRequired) {
+      // Tell the browser which address and where to go, so it can finish verification instead of dead-ending.
+      throw new AppError(403, "EMAIL_UNVERIFIED", "Confirm your email address before signing in.", {
+        email: user.email, next: "verify", canResend: true,
+      });
+    }
+    await c.var.db.run("UPDATE users SET email_verified_at = ?, updated_at = ? WHERE id = ? AND email_verified_at IS NULL", Date.now(), Date.now(), user.id);
+  }
   if (needsRehash(c.env, user.password_hash)) {
     await c.var.db.run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", await hashPassword(c.env, input.password), Date.now(), user.id);
   }

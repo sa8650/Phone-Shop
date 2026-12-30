@@ -8,6 +8,7 @@ import { get } from "../lib/api";
 import { initials, money } from "../lib/format";
 import type { ProductCardData, SessionData } from "../lib/types";
 import { cx } from "./ui";
+import { ChatWidget } from "./ChatWidget";
 
 export function Mark({ logo, name }: { logo?: string | null; name: string }) {
   if (logo) return <img src={logo} alt={name} className="h-7 w-auto max-w-[9.5rem] object-contain sm:h-8 sm:max-w-[12rem]" />;
@@ -246,6 +247,7 @@ export function StoreLayout() {
       <Header />
       <main id="main" className="flex-1 pb-[calc(3.25rem+env(safe-area-inset-bottom))] lg:pb-0"><Outlet /></main>
       <Footer />
+      <ChatWidget />
       <MobileBar />
     </div>
   );

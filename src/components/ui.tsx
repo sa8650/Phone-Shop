@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Search, Star, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Minus, Plus, Search, Star, X } from "lucide-react";
 import { ApiError, uploadImage } from "../lib/api";
 import { money } from "../lib/format";
 import { useScrollLock } from "../lib/hooks";
@@ -30,6 +30,20 @@ export function Field({ label, hint, error, htmlFor, children, optional }: { lab
   );
 }
 export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={cx("input", props.className)} />;
+
+/** A password field with a keyboard-reachable show/hide switch. */
+export function PasswordInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="relative block">
+      <input {...props} type={shown ? "text" : "password"} className={cx("input pr-10", className)} />
+      <button type="button" onClick={() => setShown((value) => !value)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown}
+        className="absolute inset-y-0 right-0 grid w-10 place-items-center text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
+        {shown ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+      </button>
+    </span>
+  );
+}
 export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={cx("select", props.className)} />;
 export const Textarea = (props: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} className={cx("textarea", props.className)} />;
 

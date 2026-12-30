@@ -1,5 +1,11 @@
-import type { Condition, DeliveryMethod, OrderStatus, PaymentMethod, PaymentStatus } from "../../shared/domain";
+import type { Condition, DeliveryMethod, OrderStatus, PaymentStatus } from "../../shared/domain";
+import type { PublicBanner } from "../components/BannerStrip";
 
+export interface PublicPaymentMethod {
+  id: string; label: string; kind: "mfs" | "crypto" | "bank" | "custom"; instructions: string;
+  accountNumber: string; accountName: string; bankName: string; network: string;
+  requirements: ("reference" | "senderNumber" | "proof")[];
+}
 export interface SessionUser {
   id: string; email: string; fullName: string; phone: string | null;
   permissions: string[]; roleName: string | null; preferredDistrict: string | null;
@@ -10,18 +16,19 @@ export interface PublicSite {
   headerLayout: "split" | "centered"; footerTone: "dark" | "light"; showConditionBadges: boolean;
   navigation: { header: NavLink[]; footer: NavLink[]; announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } };
   seo: { defaultTitle: string; defaultDescription: string; allowIndexing: boolean };
-  general: { maintenanceMode: boolean; maintenanceMessage: string; signupEnabled: boolean };
+  general: { maintenanceMode: boolean; maintenanceMessage: string; signupEnabled: boolean; emailVerificationRequired: boolean };
 }
 export interface NavLink { label: string; href: string }
 export interface PublicShop {
   legalName: string; address: string; phone: string; supportEmail: string; openingHours: string; serviceHours: string;
   currency: { code: string; symbol: string; decimals: number };
   tax: { enabled: boolean; label: string; percent: number; included: boolean };
+  paymentMethods: PublicPaymentMethod[];
   payments: {
-    enabled: { id: PaymentMethod; label: string }[];
-    instructions: Record<PaymentMethod, string>;
-    accounts: Record<PaymentMethod, { number: string; type: string; bank: string; holder: string; branch: string }>;
-    advanceMode: "none" | "delivery_charge" | "full" | "custom"; advanceAmount: number; codFee: number;
+    enabled: { id: string; label: string }[];
+    instructions: Record<string, string>;
+    accounts: Record<string, { number: string; type: string; bank: string; holder: string; branch: string; network: string }>;
+    advanceMode: "none" | "delivery_charge" | "full" | "custom"; advanceAmount: number; codFee: number; codEnabled: boolean;
     verificationNote: string; allowProof: boolean;
   };
   delivery: { pickup: { enabled: boolean; location: string; hours: string; instructions: string }; estimate: { minDays: number; maxDays: number } };
@@ -74,7 +81,7 @@ export interface CartData {
 export interface Quote {
   subtotal: number; discount: number; tax: number; deliveryFee: number; total: number; itemCount: number;
   coupon: CouponSummary | null; couponError: string | null; issues: string[]; deliveryOptions: DeliveryOption[];
-  zone: DeliveryOption | null; advance: number; paymentMethods: PaymentMethod[];
+  zone: DeliveryOption | null; advance: number; paymentMethods: PublicPaymentMethod[]; codEnabled: boolean; verificationNote: string; banner?: PublicBanner | null;
 }
 
 export interface OrderItem {
@@ -83,7 +90,7 @@ export interface OrderItem {
 }
 export interface OrderSummary {
   id: string; number: string; invoice: string; status: OrderStatus; statusLabel: string; paymentStatus: PaymentStatus;
-  paymentMethod: PaymentMethod; paymentMethodLabel: string; placedAt: number; updatedAt: number; deliveredAt: number | null; completedAt: number | null;
+  paymentMethod: string; paymentMethodLabel: string; placedAt: number; updatedAt: number; deliveredAt: number | null; completedAt: number | null;
   notes: string; deliveryMethod: DeliveryMethod; deliveryMethodLabel: string; deliveryFee: number; subtotal: number; discount: number; tax: number;
   total: number; advanceExpected: number; couponCode: string; cancelReason: string; cancelNote: string; paidVerified: number; refunded: number;
   canCancel: boolean; canReview: boolean; canRequestReturn: boolean; nextStatuses: OrderStatus[];
@@ -96,7 +103,7 @@ export interface PaymentRow {
 export interface DeliveryRow { id: string; courier_name: string; consignment_number: string; tracking_url: string; status: string; shipped_at: number | null; delivered_at: number | null; note: string; fee_minor: number }
 export interface EventRow { id: string; type: string; from: string; to: string; message: string; actorKind: string; actor: string | null; at: number }
 export interface ReturnRow { id: string; reason: string; reasonLabel: string; details: string; status: string; refund_amount_minor: number; decision_note: string; created_at: number; order_item_id: string }
-export interface OrderDetail { order: OrderSummary; items: OrderItem[]; events: EventRow[]; payments: PaymentRow[]; deliveries: DeliveryRow[]; returns: ReturnRow[] }
+export interface OrderDetail { order: OrderSummary; items: OrderItem[]; events: EventRow[]; payments: PaymentRow[]; deliveries: DeliveryRow[]; returns: ReturnRow[]; paymentMethodDetails: PublicPaymentMethod | null }
 export interface OrderMessage { orderNumber: string; accessToken?: string; path?: string; duplicate?: boolean }
 
 export interface Address { id: string; label: string; full_name: string; phone: string; address_line: string; district: string; area: string; postal_code: string; is_default: number }

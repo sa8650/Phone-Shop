@@ -11,7 +11,9 @@ A phone shop is a place where people spend real money on something they will hol
 - **Shape.** One radius token (`--radius`, 14px by default) with a couple of derived steps. Cards are white on paper, separated by a hairline (`--line`), not by shadows. Shadows appear only for things that float: modals, menus, the notification panel.
 - **Layout.** A wide page gutters to a `wrap` container. Product grids are 2 / 3 / 4 columns depending on width. Tables scroll horizontally instead of squeezing columns to unreadable widths.
 - **Motion.** Small and functional: a `rise` on cards, a hover underline on links, a spinner where a button is working. Nothing bounces.
-- **Density.** The storefront breathes; the console is denser, because staff scan tables rather than browse. Both use the same tokens.
+- **Density.** The storefront breathes; the console is denser, because staff scan tables rather than browse. Both use the same tokens and the same compact control scale: inputs, selects, textareas and buttons share one height, padding and font step, so a form never looks like a collection of unrelated parts. On phones those controls grow back to a 44px touch target and inputs use a 16px font, which stops iOS from zooming a field on focus.
+- **The hero is a composition, not a picture.** One large carousel sits beside two stacked side cards on desktop and stacks cleanly below it on a phone. The carousel moves with the arrow keys or the visible arrows, shows dots and pauses on hover or focus. When there are no live banners the layout keeps its shape with quiet, text-only fallback cards rather than an empty hole.
+- **Chat is a corner, not a page.** A floating bubble opens a panel that covers the phone screen and docks to the bottom-right on desktop. Messages use two bubble shapes, timestamps and a day divider; a closed thread says so instead of silently failing.
 
 ## Wording
 
