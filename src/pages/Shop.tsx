@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SlidersHorizontal, X } from "lucide-react";
 import { get } from "../lib/api";
-import { useAsync } from "../lib/hooks";
+import { useAsync, useScrollLock } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useDocumentTitle } from "../lib/hooks";
 import type { ProductCardData, SpecFilter } from "../lib/types";
@@ -26,6 +26,7 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
   const [query, setQuery] = useSearchParams();
   const { shop, site } = useSession();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  useScrollLock(filtersOpen);
 
   const categorySlug = useMemo(() => {
     if (isSearch) return query.get("category") ?? "";
@@ -189,7 +190,7 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
 
       {filtersOpen ? (
         <div className="fixed inset-0 z-50 flex bg-[color-mix(in_srgb,var(--ink)_45%,transparent)] lg:hidden" onClick={() => setFiltersOpen(false)} role="presentation">
-          <div className="ml-auto h-full w-full max-w-sm overflow-auto bg-[var(--canvas)] p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Filters">
+          <div className="ml-auto h-full w-full max-w-sm overflow-y-auto overscroll-contain bg-[var(--canvas)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Filters">
             {filters}
             <Button className="mt-6 w-full" onClick={() => setFiltersOpen(false)}>Show {data?.total ?? 0} products</Button>
           </div>

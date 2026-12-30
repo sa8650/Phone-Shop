@@ -31,6 +31,13 @@ A phone shop is a place where people spend real money on something they will hol
 - Payment proofs are private; they are visible only to staff who handle orders.
 - A maintenance-mode storefront says so and gives a time to come back, and search engines are told to stay away rather than indexing an error page.
 
+## Branding and theme
+
+- **Branding arrives with the HTML.** The server writes the shop's public name, logo, colours and resolved page title into a JSON block (`#voltra-brand`) inside the shell, and sets the favicon, apple icon and application-name from the same settings. React reads that block synchronously, so the first paint already shows the administrator's branding. The built-in name and mark are fallbacks, not a stage the page passes through.
+- **Titles follow the name.** A title typed in Site Settings wins. An untouched shipped title or suffix is treated as "use the shop name", so renaming the shop renames every tab and share card. Saving Site Settings refreshes the session immediately, so the console header and tab update without a reload.
+- **Three themes, one token set.** `theme.js` (a static file, because the CSP forbids inline scripts) applies a saved `light`, `dark` or `system` choice before the stylesheets paint. The React provider keeps the choice in step with `prefers-color-scheme` and other tabs, and updates the browser theme colour. Brand colour and radius stay the shop's; neutrals come from the theme. Surfaces use `--card`, `--soft` and `--canvas` rather than literal white, and inverse surfaces (console sidebar, dark footer, ink buttons) use `--inverse-bg`/`--inverse-fg` so they stay legible in either theme.
+- **Printing is light.** Print styles force light tokens and hide the console frame, so a packing slip is ink on paper in any theme.
+
 ## Accessibility
 
 - Every form control has a label, every icon-only button has an `aria-label`, and colour is never the only signal.

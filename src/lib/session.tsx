@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { get, setCsrf } from "./api";
 import type { SessionData } from "./types";
+import { applyBrandToDocument, overlay, readBootBrand, readCachedBrand, rememberBrand } from "./branding";
 
 interface SessionContextValue {
   session: SessionData | null;
@@ -20,14 +21,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setCsrf(next.csrfToken);
     setSession(next);
     setError(null);
-    if (next.site.colors.brand) {
-      const root = document.documentElement.style;
-      root.setProperty("--brand", next.site.colors.brand);
-      root.setProperty("--accent", next.site.colors.accent);
-      root.setProperty("--ink", next.site.colors.ink);
-      root.setProperty("--canvas", next.site.colors.paper);
-      root.setProperty("--radius", `${next.site.colors.radius}px`);
-    }
+    // The theme owns the neutral colours, so branding only supplies its own accents and radius.
+    // That is what lets a dark theme stay dark while the shop keeps its brand colour.
+    const root = document.documentElement.style;
+    if (next.site.colors.brand) root.setProperty("--site-brand", next.site.colors.brand);
+    if (next.site.colors.accent) root.setProperty("--site-accent", next.site.colors.accent);
+    if (next.site.colors.ink) root.setProperty("--site-ink", next.site.colors.ink);
+    if (next.site.colors.paper) root.setProperty("--site-paper", next.site.colors.paper);
+    root.setProperty("--radius", `${next.site.colors.radius || 14}px`);
+    rememberBrand(next.site, next.shop.currency);
+    applyBrandToDocument(next.site);
     return next;
   }, []);
 
@@ -64,15 +67,31 @@ export function useSession(): SessionContextValue & { site: SessionData["site"];
   };
 }
 
-/** Shown only for the few milliseconds before /api/session answers, or if it cannot be reached. */
-const FALLBACK_SITE: SessionData["site"] = {
+/**
+ * What React paints before /api/session answers. It is built from the branding the server embedded
+ * in the HTML (and a local cache), so a saved name or logo is never replaced by the built-in
+ * defaults, even for one frame.
+ */
+const BOOT = (() => {
+  const boot = readBootBrand();
+  const cached = readCachedBrand();
+  return {
+    site: boot.site ?? cached.site,
+    currency: boot.currency ?? cached.currency,
+    title: boot.title || cached.title,
+  };
+})();
+
+/** The shipped defaults. They are used only when the administrator has configured nothing. */
+const FALLBACK_SITE: SessionData["site"] = overlay({
   name: "Voltra", tagline: "Phones, laptops and gadgets, new and certified pre-owned", logo: null, favicon: null, appIcon: null,
   colors: { brand: "#1f3cff", accent: "#c9f24d", ink: "#0d1014", paper: "#f7f7f4", radius: 14 },
   headerLayout: "split", footerTone: "dark", showConditionBadges: true,
   navigation: { header: [], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink" } },
   seo: { defaultTitle: "Voltra", defaultDescription: "", allowIndexing: true },
   general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true },
-};
+} as SessionData["site"], BOOT.site);
+
 const FALLBACK_SHOP: SessionData["shop"] = {
   legalName: "", address: "", phone: "", supportEmail: "", openingHours: "", serviceHours: "",
   currency: { code: "BDT", symbol: "৳", decimals: 0 }, tax: { enabled: false, label: "VAT", percent: 0, included: true },
@@ -81,4 +100,8 @@ const FALLBACK_SHOP: SessionData["shop"] = {
   orders: { allowCustomerCancel: true },
   afterSales: { returnWindowDays: 7, newWarrantyMonths: 12, usedWarrantyDays: 30, replacementWithinDays: 3 },
   policyNotes: {},
-};
+} as SessionData["shop"];
+FALLBACK_SHOP.currency = BOOT.currency ?? FALLBACK_SHOP.currency;
+
+/** Pages can ask for the same title the server put in the HTML. */
+export const bootTitle = BOOT.title;

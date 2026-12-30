@@ -27,7 +27,7 @@ export function CouponsPage() {
     <ConsolePage title="Coupons" intro="A coupon is checked again on the server at checkout, including its limits. The number here is the truth." actions={<Button size="sm" onClick={() => setEditing("new")}>New coupon</Button>}>
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={4} /> : data?.coupons.length ? (
-        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
           <table className="table min-w-[720px]">
             <thead><tr><th>Code</th><th>Discount</th><th>Limits</th><th>Window</th><th>Used</th><th>Active</th><th /></tr></thead>
             <tbody>

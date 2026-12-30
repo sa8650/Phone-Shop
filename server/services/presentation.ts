@@ -1,6 +1,7 @@
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type PaymentMethod } from "../../shared/domain";
 import type { Ctx } from "../env";
 import { getSettings } from "../lib/settings";
+import { resolvedSeoTitle, type SiteSettings } from "../../shared/settings";
 import { findCart } from "./cart";
 
 /**
@@ -11,20 +12,7 @@ export async function publicSettings(c: Ctx) {
   const { site, shop } = await getSettings(c.var.db);
   const enabledMethods = PAYMENT_METHODS.filter((m) => shop.payments[m].enabled).map((m) => ({ id: m, label: PAYMENT_METHOD_LABEL[m] }));
   return {
-    site: {
-      name: site.identity.siteName,
-      tagline: site.identity.tagline,
-      logo: site.identity.logoAssetId ? assetUrl(c, site.identity.logoAssetId) : null,
-      favicon: site.identity.faviconAssetId ? assetUrl(c, site.identity.faviconAssetId) : null,
-      appIcon: site.identity.appIconAssetId ? assetUrl(c, site.identity.appIconAssetId) : null,
-      colors: { brand: site.appearance.brandColor, accent: site.appearance.accentColor, ink: site.appearance.inkColor, paper: site.appearance.paperColor, radius: site.appearance.cornerRadius },
-      headerLayout: site.appearance.headerLayout,
-      footerTone: site.appearance.footerTone,
-      showConditionBadges: site.appearance.showConditionBadges,
-      navigation: site.navigation,
-      seo: { defaultTitle: site.seo.defaultTitle, defaultDescription: site.seo.defaultDescription, allowIndexing: site.seo.allowIndexing },
-      general: { maintenanceMode: site.general.maintenanceMode, maintenanceMessage: site.general.maintenanceMessage, signupEnabled: site.general.signupEnabled },
-    },
+    site: publicSiteSettings(site),
     shop: {
       legalName: shop.business.legalName,
       address: shop.business.address,
@@ -61,11 +49,27 @@ export async function publicSettings(c: Ctx) {
   };
 }
 
-/** A stored media id becomes a URL only for public folders. */
-const assetUrl = (_c: Ctx, assetId: string): string | null => {
-  // The id is stable; the media route resolves it through the database, so no key is guessed here.
-  return assetId ? `/api/media/asset/${assetId}` : null;
-};
+/**
+ * The branding a browser may see before it has called the API. The HTML shell embeds this same
+ * object, so the first paint already carries the shop's own name and logo.
+ */
+export function publicSiteSettings(site: SiteSettings) {
+  const media = (id: string): string | null => (id ? `/api/media/asset/${id}` : null);
+  return {
+    name: site.identity.siteName,
+    tagline: site.identity.tagline,
+    logo: media(site.identity.logoAssetId),
+    favicon: media(site.identity.faviconAssetId),
+    appIcon: media(site.identity.appIconAssetId),
+    colors: { brand: site.appearance.brandColor, accent: site.appearance.accentColor, ink: site.appearance.inkColor, paper: site.appearance.paperColor, radius: site.appearance.cornerRadius },
+    headerLayout: site.appearance.headerLayout,
+    footerTone: site.appearance.footerTone,
+    showConditionBadges: site.appearance.showConditionBadges,
+    navigation: site.navigation,
+    seo: { defaultTitle: resolvedSeoTitle(site), defaultDescription: site.seo.defaultDescription, allowIndexing: site.seo.allowIndexing },
+    general: { maintenanceMode: site.general.maintenanceMode, maintenanceMessage: site.general.maintenanceMessage, signupEnabled: site.general.signupEnabled },
+  };
+}
 
 export async function sessionCounts(c: Ctx): Promise<{ cart: number; wishlist: number; notifications: number }> {
   const cart = await findCart(c);

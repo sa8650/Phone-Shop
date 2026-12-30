@@ -47,7 +47,7 @@ export function ProductsPage() {
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={6} /> : data?.items.length ? (
         <>
-          <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-white">
+          <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
             <table className="table min-w-[760px]">
               <thead><tr><th>Product</th><th>Category</th><th>Condition</th><th>Stock</th><th>Price</th><th>Status</th><th /></tr></thead>
               <tbody>
@@ -319,7 +319,7 @@ export function InventoryPage() {
     }>
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={6} /> : rows.length ? (
-        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
           <table className="table min-w-[680px]">
             <thead><tr><th>Product</th><th>Variant</th><th>SKU</th><th>Stock</th><th>Price</th><th>Status</th><th /></tr></thead>
             <tbody>

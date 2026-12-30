@@ -44,6 +44,10 @@ Per-product prices and sales are on the product's variant rows (sale price with 
 3. If money was received but the amount was wrong, record a refund for the difference and add an internal note.
 4. The audit log keeps the original verification, who made it and when.
 
+### The shop shows an old name, logo or page title
+
+Site Settings saves branding immediately; the shell embeds the saved name and logo, so a refresh should show it. If it does not, check the Site Settings page for the field itself (name, logo, favicon, default title) and save that section again. The default title is intentionally blank until someone types one: an empty title means "use the shop name", so renaming the shop also renames the browser tab. Settings are cached for five seconds per worker, which is the longest a stale name can survive a refresh.
+
 ### The site is down or misbehaving
 
 1. **Health**: D1, R2, Brevo, migrations and administrator in one screen. It works even when the rest of the console does not.

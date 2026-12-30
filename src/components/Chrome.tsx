@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { ArrowUpRight, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ThemeChoices, ThemeMenu } from "./ThemeToggle";
 import { useSession } from "../lib/session";
 import { useScrollLock, useDebounced } from "../lib/hooks";
 import { get } from "../lib/api";
@@ -9,15 +10,15 @@ import type { ProductCardData, SessionData } from "../lib/types";
 import { cx } from "./ui";
 
 export function Mark({ logo, name }: { logo?: string | null; name: string }) {
-  if (logo) return <img src={logo} alt={name} className="h-8 w-auto" />;
+  if (logo) return <img src={logo} alt={name} className="h-7 w-auto max-w-[9.5rem] object-contain sm:h-8 sm:max-w-[12rem]" />;
   return (
     <span className="inline-flex items-center gap-2">
       <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden className="shrink-0">
-        <rect width="64" height="64" rx="14" fill="var(--ink)" />
+        <rect width="64" height="64" rx="14" fill="currentColor" />
         <path d="M14 20h9l9 24 9-24h9L36 50h-8z" fill="var(--accent)" />
         <circle cx="49" cy="17" r="5" fill="var(--brand)" />
       </svg>
-      <span className="display text-xl tracking-tight">{name}</span>
+      <span className="display max-w-[9rem] truncate text-lg tracking-tight sm:max-w-none sm:text-xl">{name}</span>
     </span>
   );
 }
@@ -53,15 +54,15 @@ function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) 
         <form onSubmit={submit} className="flex items-center gap-3 border-b border-[var(--ink)] pb-3">
           <Search size={20} aria-hidden />
           <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search phones, laptops, SKUs…" className="w-full bg-transparent text-lg outline-none placeholder:text-[var(--muted)]" aria-label="Search products" />
-          <button type="button" onClick={onClose} aria-label="Close search" className="rounded p-1 hover:bg-white"><X size={18} /></button>
+          <button type="button" onClick={onClose} aria-label="Close search" className="rounded p-1 hover:bg-[var(--soft)]"><X size={18} /></button>
         </form>
         <div className="pt-4">
           {result?.products?.length ? (
             <ul className="grid gap-1">
               {result.products.map((p) => (
                 <li key={p.id}>
-                  <Link to={`/products/${p.slug}`} onClick={onClose} className="flex items-center gap-3 rounded-[calc(var(--radius)*0.6)] p-2 hover:bg-white">
-                    {p.image ? <img src={p.image} alt="" className="size-12 rounded object-cover" /> : <span className="grid size-12 place-items-center rounded bg-white text-xs">—</span>}
+                  <Link to={`/products/${p.slug}`} onClick={onClose} className="flex items-center gap-3 rounded-[calc(var(--radius)*0.6)] p-2 hover:bg-[var(--soft)]">
+                    {p.image ? <img src={p.image} alt="" className="size-12 rounded object-cover" /> : <span className="grid size-12 place-items-center rounded bg-[var(--card)] text-xs">—</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{p.name}</span>
                       <span className="block text-xs text-[var(--muted)]">{p.brand ?? p.category.name} · {p.condition === "used" ? "Pre-owned" : "New"}</span>
@@ -91,23 +92,29 @@ function MobileMenu({ open, onClose, site, signedIn }: { open: boolean; onClose:
   useScrollLock(open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--canvas)] p-5 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-      <div className="flex items-center justify-between">
-        <Mark logo={site.logo} name={site.name} />
-        <button onClick={onClose} aria-label="Close menu" className="rounded p-2"><X size={20} /></button>
-      </div>
-      <nav className="mt-8 grid gap-1">
-        <Link to="/shop" onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">All products</Link>
-        {site.navigation.header.map((link) => (
-          <Link key={link.href} to={link.href} onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">{link.label}</Link>
-        ))}
-      </nav>
-      <div className="mt-6 grid gap-2 text-sm">
-        <Link to={signedIn ? "/account" : "/login"} onClick={onClose} className="link-quiet">{signedIn ? "Your account" : "Sign in"}</Link>
-        <Link to="/track-order" onClick={onClose} className="link-quiet">Track an order</Link>
-        <Link to="/wishlist" onClick={onClose} className="link-quiet">Wishlist</Link>
-        <Link to="/faq" onClick={onClose} className="link-quiet">FAQs</Link>
-        <Link to="/contact" onClick={onClose} className="link-quiet">Contact us</Link>
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-[var(--canvas)] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="flex min-h-dvh flex-col p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <div className="flex items-center justify-between gap-3">
+          <Mark logo={site.logo} name={site.name} />
+          <button onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)]"><X size={20} /></button>
+        </div>
+        <nav className="mt-8 grid gap-1">
+          <Link to="/shop" onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">All products</Link>
+          {site.navigation.header.map((link) => (
+            <Link key={link.href} to={link.href} onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">{link.label}</Link>
+          ))}
+        </nav>
+        <div className="mt-6 grid gap-2 text-sm">
+          <Link to={signedIn ? "/account" : "/login"} onClick={onClose} className="link-quiet">{signedIn ? "Your account" : "Sign in"}</Link>
+          <Link to="/track-order" onClick={onClose} className="link-quiet">Track an order</Link>
+          <Link to="/wishlist" onClick={onClose} className="link-quiet">Wishlist</Link>
+          <Link to="/faq" onClick={onClose} className="link-quiet">FAQs</Link>
+          <Link to="/contact" onClick={onClose} className="link-quiet">Contact us</Link>
+        </div>
+        <div className="mt-auto pt-8">
+          <p className="mono mb-2 text-[var(--muted)]">Theme</p>
+          <ThemeChoices className="w-full" />
+        </div>
       </div>
     </div>
   );
@@ -121,7 +128,7 @@ export function Header() {
   useEffect(() => { setMenu(false); setSearch(false); }, [location.pathname]);
   const announcement = site.navigation.announcement;
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_92%,transparent)] backdrop-blur-md">
+    <header className="no-print sticky top-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_92%,transparent)] backdrop-blur-md">
       {announcement.enabled && announcement.text ? (
         <Link to={announcement.link || "/shop"} className="block text-center text-[0.78rem] font-semibold tracking-wide"
           style={{ background: announcement.tone === "brand" ? "var(--brand)" : announcement.tone === "accent" ? "var(--accent)" : "var(--ink)", color: announcement.tone === "accent" ? "var(--ink)" : "var(--canvas)" }}>
@@ -129,10 +136,10 @@ export function Header() {
         </Link>
       ) : null}
       <div className="wrap">
-        <div className={cx("flex items-center gap-3 py-3.5", site.headerLayout === "centered" ? "md:justify-center" : "justify-between")}>
-          <div className="flex items-center gap-2">
+        <div className={cx("flex items-center gap-2 py-3 sm:gap-3 sm:py-3.5", site.headerLayout === "centered" ? "md:justify-center" : "justify-between")}>
+          <div className="flex min-w-0 items-center gap-2">
             <button onClick={() => setMenu(true)} aria-label="Open menu" className="rounded p-1.5 lg:hidden"><Menu size={22} /></button>
-            <Link to="/" aria-label={`${site.name} home`}><Mark logo={site.logo} name={site.name} /></Link>
+            <Link to="/" aria-label={`${site.name} home`} className="min-w-0"><Mark logo={site.logo} name={site.name} /></Link>
           </div>
           {site.headerLayout === "centered" ? (
             <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex" aria-label="Categories">
@@ -141,18 +148,19 @@ export function Header() {
               ))}
             </nav>
           ) : null}
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button onClick={() => setSearch(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]" aria-label="Search">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+            <button onClick={() => setSearch(true)} className="inline-flex size-9 items-center justify-center gap-1.5 rounded-full border border-[var(--line-strong)] text-xs font-semibold text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)] md:w-auto md:px-3 md:py-1.5" aria-label="Search">
               <Search size={15} /><span className="hidden md:inline">Search</span>
             </button>
+            <div className="hidden sm:block"><ThemeMenu /></div>
             <Link to={user ? "/account" : "/login"} className="grid size-9 place-items-center rounded-full hover:bg-[var(--soft)]" aria-label={user ? "Your account" : "Sign in"}>
-              {user ? <span className="grid size-7 place-items-center rounded-full bg-[var(--ink)] text-[0.65rem] font-bold text-[var(--canvas)]">{initials(user.fullName)}</span> : <User size={18} />}
+              {user ? <span className="grid size-7 place-items-center rounded-full bg-[var(--inverse-bg)] text-[0.65rem] font-bold text-[var(--inverse-fg)]">{initials(user.fullName)}</span> : <User size={18} />}
             </Link>
             <Link to="/wishlist" className="relative hidden size-9 place-items-center rounded-full hover:bg-[var(--soft)] sm:grid" aria-label="Wishlist">
               <Heart size={18} />
               {counts.wishlist ? <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--accent)] px-1 text-[0.6rem] font-bold text-[var(--ink)]">{counts.wishlist}</span> : null}
             </Link>
-            <Link to="/cart" className="relative inline-flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-3.5 py-2 text-xs font-bold text-[var(--canvas)]" aria-label={`Cart, ${counts.cart} items`}>
+            <Link to="/cart" className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--ink)] px-2.5 text-xs font-bold text-[var(--canvas)] sm:px-3.5" aria-label={`Cart, ${counts.cart} items`}>
               <ShoppingBag size={15} /><span className="tabular-nums">{counts.cart}</span>
             </Link>
           </div>
@@ -181,22 +189,22 @@ export function Footer() {
   const tone = site.footerTone;
   const dark = tone === "dark";
   return (
-    <footer className={cx("mt-20", dark ? "bg-[var(--ink)] text-[var(--canvas)]" : "border-t border-[var(--line)] bg-[var(--canvas)]")}>
-      <div className="wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+    <footer className={cx("no-print mt-20", dark ? "bg-[var(--inverse-bg)] text-[var(--inverse-fg)]" : "border-t border-[var(--line)] bg-[var(--canvas)]")}>
+      <div className="wrap grid gap-8 py-12 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:grid-cols-2 sm:gap-10 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:pb-14">
         <div>
-          <div className={dark ? "text-[var(--canvas)]" : ""}><Mark logo={site.logo} name={site.name} /></div>
-          <p className={cx("mt-4 max-w-xs text-sm", dark ? "text-[var(--canvas)]/65" : "text-[var(--muted)]")}>{site.tagline}</p>
-          <p className={cx("mono mt-6", dark ? "text-[var(--canvas)]/50" : "text-[var(--muted)]")}>One shop, one accountable seller</p>
+          <div className={dark ? "text-[var(--inverse-fg)]" : ""}><Mark logo={site.logo} name={site.name} /></div>
+          <p className={cx("mt-4 max-w-xs text-sm", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_70%,transparent)]" : "text-[var(--muted)]")}>{site.tagline}</p>
+          <p className={cx("mono mt-6", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>One shop, one accountable seller</p>
         </div>
         <nav aria-label="Shop">
-          <p className={cx("mono", dark ? "text-[var(--canvas)]/50" : "text-[var(--muted)]")}>Shop</p>
+          <p className={cx("mono", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>Shop</p>
           <ul className="mt-3 space-y-2 text-sm">
             {site.navigation.header.map((link) => <li key={link.href}><Link to={link.href} className="hover:underline">{link.label}</Link></li>)}
             <li><Link to="/shop" className="hover:underline">All products</Link></li>
           </ul>
         </nav>
         <nav aria-label="Information">
-          <p className={cx("mono", dark ? "text-[var(--canvas)]/50" : "text-[var(--muted)]")}>Help</p>
+          <p className={cx("mono", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>Help</p>
           <ul className="mt-3 space-y-2 text-sm">
             {site.navigation.footer.filter((l) => !["Privacy policy", "Terms and conditions"].includes(l.label)).map((link) => (
               <li key={link.href}><Link to={link.href} className="hover:underline">{link.label}</Link></li>
@@ -205,20 +213,20 @@ export function Footer() {
           </ul>
         </nav>
         <div>
-          <p className={cx("mono", dark ? "text-[var(--canvas)]/50" : "text-[var(--muted)]")}>Talk to us</p>
+          <p className={cx("mono", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>Talk to us</p>
           <ul className="mt-3 space-y-2 text-sm">
             {shop.phone ? <li><a href={`tel:${shop.phone}`} className="hover:underline">{shop.phone}</a></li> : null}
             {shop.supportEmail ? <li><a href={`mailto:${shop.supportEmail}`} className="hover:underline">{shop.supportEmail}</a></li> : null}
-            {shop.address ? <li className={dark ? "text-[var(--canvas)]/65" : "text-[var(--muted)]"}>{shop.address}</li> : null}
-            {shop.serviceHours ? <li className={dark ? "text-[var(--canvas)]/65" : "text-[var(--muted)]"}>{shop.serviceHours}</li> : null}
+            {shop.address ? <li className={dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_70%,transparent)]" : "text-[var(--muted)]"}>{shop.address}</li> : null}
+            {shop.serviceHours ? <li className={dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_70%,transparent)]" : "text-[var(--muted)]"}>{shop.serviceHours}</li> : null}
           </ul>
           <Link to="/contact" className={cx("mt-4 inline-flex items-center gap-1 text-sm font-semibold", dark ? "text-[var(--accent)]" : "text-[var(--brand)]")}>
             Send a message <ArrowUpRight size={14} />
           </Link>
         </div>
       </div>
-      <div className={cx("border-t", dark ? "border-white/10" : "border-[var(--line)]")}>
-        <div className={cx("wrap flex flex-wrap items-center justify-between gap-3 py-5 text-xs", dark ? "text-[var(--canvas)]/55" : "text-[var(--muted)]")}>
+      <div className={cx("border-t", dark ? "border-[color-mix(in_srgb,var(--inverse-fg)_15%,transparent)]" : "border-[var(--line)]")}>
+        <div className={cx("wrap flex flex-wrap items-center justify-between gap-3 py-5 text-xs", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_60%,transparent)]" : "text-[var(--muted)]")}>
           <p>© {new Date().getFullYear()} {shop.legalName || site.name}. All prices in {shop.currency.code}.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link to="/privacy" className="hover:underline">Privacy</Link>
@@ -234,9 +242,9 @@ export function Footer() {
 export function StoreLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-[var(--ink)] focus:px-3 focus:py-2 focus:text-sm focus:text-white">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-[var(--inverse-bg)] focus:px-3 focus:py-2 focus:text-sm focus:text-[var(--inverse-fg)]">Skip to content</a>
       <Header />
-      <main id="main" className="flex-1"><Outlet /></main>
+      <main id="main" className="flex-1 pb-[calc(3.25rem+env(safe-area-inset-bottom))] lg:pb-0"><Outlet /></main>
       <Footer />
       <MobileBar />
     </div>
@@ -247,7 +255,7 @@ export function StoreLayout() {
 function MobileBar() {
   const { counts } = useSession();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--line)] bg-[var(--canvas)]/95 backdrop-blur lg:hidden" aria-label="Quick links">
+    <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_95%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick links">
       <Link to="/shop" className="flex flex-col items-center gap-1 py-2 text-[0.65rem] font-semibold"><Search size={17} />Shop</Link>
       <Link to="/wishlist" className="flex flex-col items-center gap-1 py-2 text-[0.65rem] font-semibold"><Heart size={17} />Saved{counts.wishlist ? ` (${counts.wishlist})` : ""}</Link>
       <Link to="/account" className="flex flex-col items-center gap-1 py-2 text-[0.65rem] font-semibold"><User size={17} />Account</Link>

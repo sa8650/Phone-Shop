@@ -141,7 +141,7 @@ export function CheckoutPage() {
       <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1.45fr_1fr]" noValidate>
         <div className="space-y-4">
           {savedAddresses.length ? (
-            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <p className="mono mb-2 text-[var(--muted)]">Saved addresses</p>
               <div className="flex flex-wrap gap-2">
                 {savedAddresses.map((address) => (
@@ -154,7 +154,7 @@ export function CheckoutPage() {
             </div>
           ) : null}
 
-          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2"><span className="mono grid size-6 place-items-center rounded-full bg-[var(--ink)] text-[var(--canvas)]">1</span><h2 className="display text-lg">Contact and delivery</h2></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Full name" error={fields.fullName} htmlFor="fullName"><Input id="fullName" value={form.fullName} aria-invalid={Boolean(fields.fullName)} onChange={(e) => set("fullName", e.target.value)} autoComplete="name" /></Field>
@@ -198,7 +198,7 @@ export function CheckoutPage() {
             )}
           </section>
 
-          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2"><span className="mono grid size-6 place-items-center rounded-full bg-[var(--ink)] text-[var(--canvas)]">2</span><h2 className="display text-lg">Payment</h2></div>
             {(quote.data?.paymentMethods ?? []).length === 0 ? <Alert tone="warn">No payment method is open right now. Contact the shop and we will arrange it.</Alert> : (
               <div className="grid gap-2">
@@ -226,7 +226,7 @@ export function CheckoutPage() {
             <p className="mt-3 text-xs text-[var(--muted)]">{shop.payments.verificationNote || "We check every advance payment against our statement before the order is confirmed."}</p>
           </section>
 
-          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2"><span className="mono grid size-6 place-items-center rounded-full bg-[var(--ink)] text-[var(--canvas)]">3</span><h2 className="display text-lg">Order notes</h2></div>
             <Field label="Anything we should know" optional htmlFor="notes"><textarea id="notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} maxLength={500} className="textarea" placeholder="Gift wrap, invoice details, a preferred delivery window" /></Field>
             <div className="mt-3"><Checkbox checked={sameAsBilling} onChange={() => undefined} label="Billing address is the same as delivery" /></div>
@@ -234,7 +234,7 @@ export function CheckoutPage() {
         </div>
 
         <aside className="space-y-3 lg:sticky lg:top-32 lg:self-start">
-          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <h2 className="display text-lg">Your order</h2>
             <ul className="mt-3 space-y-2.5">
               {items.map((item) => (

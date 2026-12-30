@@ -7,6 +7,7 @@ import { AppError } from "./lib/errors";
 import { servePublicMedia } from "./lib/media";
 import { csrfGuard, loadUser, requireStaff } from "./lib/session";
 import { getSettings } from "./lib/settings";
+import { DEFAULT_SETTINGS } from "../shared/settings";
 import { account, reviews, wishlist } from "./routes/account";
 import { accountAuth, auth, sessionPayload, setupStatus } from "./routes/auth";
 import { cart, checkout } from "./routes/checkout";
@@ -89,6 +90,39 @@ api.onError((err, c) => fail(c, err));
 export const app = new Hono<AppEnv>();
 app.route("/", api);
 app.get("/media/*", (c) => servePublicMedia(c.env, c.req.raw, c.req.path.slice("/media/".length)));
+/**
+ * The installed-app name and colours follow Site Settings. The static manifest is only a fallback
+ * for the case where the database cannot be read at all.
+ */
+app.get("/manifest.webmanifest", async (c) => {
+  let settings = DEFAULT_SETTINGS;
+  try { await prepare(c); settings = await getSettings(c.var.db); } catch { /* fall back to the shipped defaults */ }
+  const site = settings.site;
+  const appIcon = site.identity.appIconAssetId ? `/api/media/asset/${site.identity.appIconAssetId}` : "";
+  const manifest = {
+    id: "/",
+    name: site.identity.siteName,
+    short_name: site.identity.siteName.slice(0, 12),
+    description: site.seo.defaultDescription,
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    background_color: site.appearance.paperColor,
+    theme_color: site.appearance.inkColor,
+    lang: "en",
+    categories: ["shopping"],
+    icons: appIcon
+      ? [{ src: appIcon, sizes: "any", type: "image/png" }]
+      : [
+        { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    shortcuts: [{ name: "Track an order", url: "/track-order" }, { name: "Cart", url: "/cart" }],
+  };
+  return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=300" } });
+});
+
 app.get("/robots.txt", async (c) => { await prepare(c); return robots(c); });
 app.get("/sitemap.xml", async (c) => { await prepare(c); return sitemap(c, null); });
 app.get("/sitemaps/:part", async (c) => { await prepare(c); return sitemap(c, c.req.param("part")); });

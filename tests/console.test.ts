@@ -25,11 +25,12 @@ describe("console", () => {
 
   it("applies branding without a rebuild", async () => {
     const page = await world.fetch(new Request("https://shop.test/"));
-    expect(await page.text()).toContain("--brand:#1f3cff");
+    expect(await page.text()).toContain("--site-brand:#1f3cff");
     await admin.ok("PUT", "/admin/settings/site", { identity: { siteName: "Voltra Dhaka" }, appearance: { brandColor: "#ff5a1f", accentColor: "#101010" } });
     const branded = await world.fetch(new Request("https://shop.test/"));
     const html = await branded.text();
-    expect(html).toContain("--brand:#ff5a1f");
+    expect(html).toContain("--site-brand:#ff5a1f");
+    expect(html).toContain("--brand:var(--site-brand)");
     expect(html).toContain("Voltra Dhaka");
     const publicSettings = await world.visitor().ok("GET", "/session");
     expect(publicSettings.site.name).toBe("Voltra Dhaka");

@@ -77,7 +77,7 @@ export function FaqsPage() {
           {topics.map((topic) => (
             <section key={topic}>
               <h2 className="display text-lg">{topic}</h2>
-              <ul className="mt-1 divide-y divide-[var(--line)] rounded-[var(--radius)] border border-[var(--line)] bg-white">
+              <ul className="mt-1 divide-y divide-[var(--line)] rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
                 {data.faqs.filter((faq) => faq.topic === topic).map((faq) => (
                   <li key={faq.id} className="p-3">
                     <div className="flex items-start justify-between gap-2">
@@ -204,7 +204,7 @@ export function NewsletterPage() {
     }>
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={4} /> : rows.length ? (
-        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
           <table className="table min-w-[520px]">
             <thead><tr><th>Email</th><th>Status</th><th>Source</th><th>Joined</th><th /></tr></thead>
             <tbody>

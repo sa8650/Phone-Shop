@@ -16,6 +16,8 @@
     "tests"
   ],
   "exclude": [
-    "tests/ui.test.tsx"
+    "tests/ui.test.tsx",
+    "tests/theme.test.tsx",
+    "tests/boot.test.tsx"
   ]
 }

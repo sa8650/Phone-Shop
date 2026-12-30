@@ -1,7 +1,8 @@
 import { CONDITION_LABEL, MAIN_CATEGORIES, formatMoney, type Condition } from "../shared/domain";
-import { DEFAULT_SETTINGS, type AllSettings } from "../shared/settings";
+import { DEFAULT_SETTINGS, resolvedSeoTitle, resolvedTitleSuffix, type AllSettings } from "../shared/settings";
 import { isProduction, siteOrigin, type Ctx } from "./env";
 import { getSettings } from "./lib/settings";
+import { publicSiteSettings } from "./services/presentation";
 
 const esc = (v: string): string => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const clip = (v: string, n: number): string => { const t = v.replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
@@ -43,7 +44,7 @@ async function describe(c: Ctx, path: string, s: AllSettings, origin: string): P
 
   if (path === "/") {
     return {
-      ...base, title: site.seo.defaultTitle || `${site.identity.siteName} · ${site.identity.tagline}`,
+      ...base, title: resolvedSeoTitle(site) || `${site.identity.siteName} · ${site.identity.tagline}`,
       description: site.seo.defaultDescription, image: site.identity.socialImageAssetId ? `/api/media/asset/${site.identity.socialImageAssetId}` : null,
       jsonLd: [
         { "@context": "https://schema.org", "@type": "WebSite", name: site.identity.siteName, url: `${origin}/`, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${origin}/search?q={search_term_string}` }, "query-input": "required name=search_term_string" } },
@@ -155,9 +156,24 @@ async function describe(c: Ctx, path: string, s: AllSettings, origin: string): P
   return missing;
 }
 
+/**
+ * Branding the browser can paint before React (and the session call) exist. It is JSON, not a
+ * script, so the content security policy keeps blocking executable inline code.
+ */
+function boot(m: Meta, s: AllSettings): string {
+  const payload = {
+    site: publicSiteSettings(s.site),
+    currency: {
+      code: s.shop.pricing.currencyCode, symbol: s.shop.pricing.currencySymbol, decimals: s.shop.pricing.decimals,
+    },
+    title: m.path === "/" ? m.title : `${m.title} | ${resolvedTitleSuffix(s.site)}`,
+  };
+  return `<script type="application/json" id="voltra-brand">${JSON.stringify(payload).replace(/</g, "\u003c")}</script>`;
+}
+
 function head(m: Meta, s: AllSettings, origin: string): string {
   const site = s.site;
-  const title = m.path === "/" ? m.title : `${m.title} | ${site.seo.titleSuffix || site.identity.siteName}`;
+  const title = m.path === "/" ? m.title : `${m.title} | ${resolvedTitleSuffix(site)}`;
   const canonical = origin + m.path;
   const image = m.image ? (m.image.startsWith("/") ? origin + m.image : m.image) : site.identity.socialImageAssetId ? `${origin}/api/media/asset/${site.identity.socialImageAssetId}` : `${origin}/icons/social.png`;
   const favicon = site.identity.faviconAssetId ? `${origin}/api/media/asset/${site.identity.faviconAssetId}` : `${origin}/favicon.ico`;
@@ -170,7 +186,7 @@ function head(m: Meta, s: AllSettings, origin: string): string {
     index ? `<link rel="canonical" href="${esc(canonical)}">` : `<meta name="robots" content="noindex, nofollow">`,
     `<link rel="icon" href="${esc(favicon)}" sizes="any">`,
     `<link rel="apple-touch-icon" href="${esc(appleIcon)}">`,
-    `<meta name="theme-color" content="${esc(appearance.inkColor)}">`,
+    `<meta name="theme-color" content="${esc(appearance.paperColor)}">`,
     `<meta name="application-name" content="${esc(site.identity.siteName)}">`,
     ...(site.seo.googleVerification ? [`<meta name="google-site-verification" content="${esc(site.seo.googleVerification)}">`] : []),
     ...Object.entries({ "og:site_name": site.identity.siteName, "og:title": title, "og:description": m.description, "og:type": m.type ?? "website", "og:url": canonical, "og:image": image, "og:locale": "en_BD" }).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`),
@@ -179,7 +195,8 @@ function head(m: Meta, s: AllSettings, origin: string): string {
     `<meta name="twitter:description" content="${esc(m.description)}">`,
     `<meta name="twitter:image" content="${esc(image)}">`,
     ...(site.seo.twitterHandle ? [`<meta name="twitter:site" content="${esc(site.seo.twitterHandle)}">`] : []),
-    `<style>:root{--brand:${esc(appearance.brandColor)};--accent:${esc(appearance.accentColor)};--ink:${esc(appearance.inkColor)};--canvas:${esc(appearance.paperColor)};--radius:${Number(appearance.cornerRadius) || 0}px}</style>`,
+    `<style>:root{--site-brand:${esc(appearance.brandColor)};--site-accent:${esc(appearance.accentColor)};--site-ink:${esc(appearance.inkColor)};--site-paper:${esc(appearance.paperColor)};--brand:var(--site-brand);--accent:var(--site-accent);--radius:${Number(appearance.cornerRadius) || 0}px}</style>`,
+    boot(m, s),
     ...m.jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`),
   ].join("\n    ");
 }

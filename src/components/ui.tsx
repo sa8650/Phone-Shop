@@ -46,8 +46,8 @@ export function Checkbox({ checked, onChange, label, hint }: { checked: boolean;
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-2.5 text-sm font-semibold">
-      <span className={cx("relative h-6 w-11 rounded-full border transition-colors", checked ? "border-transparent bg-[var(--brand)]" : "border-[var(--line-strong)] bg-white")}>
-        <span className={cx("absolute top-0.5 size-4.5 rounded-full transition-all", checked ? "left-[1.55rem] bg-white" : "left-0.5 bg-[var(--muted)]")} style={{ height: 18, width: 18 }} />
+      <span className={cx("relative h-6 w-11 rounded-full border transition-colors", checked ? "border-transparent bg-[var(--brand)]" : "border-[var(--line-strong)] bg-[var(--card)]")}>
+        <span className={cx("absolute top-0.5 size-4.5 rounded-full transition-all", checked ? "left-[1.55rem] bg-[var(--card)]" : "left-0.5 bg-[var(--muted)]")} style={{ height: 18, width: 18 }} />
       </span>
       {label}
     </button>
@@ -123,10 +123,10 @@ export function Loading({ rows = 3, className }: { rows?: number; className?: st
 
 export function Alert({ tone = "warn", title, children, action }: { tone?: "warn" | "danger" | "info" | "ok"; title?: string; children?: ReactNode; action?: ReactNode }) {
   const map = {
-    warn: "border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,#fff)] text-[var(--warn)]",
-    danger: "border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_7%,#fff)] text-[var(--danger)]",
+    warn: "border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,var(--card))] text-[var(--warn)]",
+    danger: "border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_7%,var(--card))] text-[var(--danger)]",
     info: "border-[var(--line-strong)] bg-[var(--soft)] text-[var(--ink)]",
-    ok: "border-[color-mix(in_srgb,var(--ok)_30%,transparent)] bg-[color-mix(in_srgb,var(--ok)_8%,#fff)] text-[var(--ok)]",
+    ok: "border-[color-mix(in_srgb,var(--ok)_30%,transparent)] bg-[color-mix(in_srgb,var(--ok)_8%,var(--card))] text-[var(--ok)]",
   } as const;
   return (
     <div className={cx("flex items-start gap-2.5 rounded-[calc(var(--radius)*0.7)] border px-3.5 py-2.5 text-sm", map[tone])} role={tone === "danger" ? "alert" : "status"}>
@@ -154,7 +154,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] p-0 sm:items-center sm:p-6" onClick={onClose} role="presentation">
-      <div className={cx("card rise max-h-[92dvh] w-full overflow-auto rounded-b-none p-5 sm:rounded-[var(--radius)]", wide ? "sm:max-w-3xl" : "sm:max-w-lg")} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={cx("card rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-[var(--radius)] sm:p-5", wide ? "sm:max-w-3xl" : "sm:max-w-lg")} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-[var(--font-display)] text-xl font-semibold">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--ink)]"><X size={18} /></button>
@@ -180,7 +180,7 @@ export function Pagination({ page, pages, onChange }: { page: number; pages: num
 export function Quantity({ value, max, onChange, size = "md" }: { value: number; max: number; onChange: (next: number) => void; size?: "sm" | "md" }) {
   const dim = size === "sm" ? "size-7" : "size-9";
   return (
-    <div className="inline-flex items-center rounded-full border border-[var(--line-strong)] bg-white">
+    <div className="inline-flex items-center rounded-full border border-[var(--line-strong)] bg-[var(--card)]">
       <button type="button" className={cx("grid place-items-center rounded-full text-[var(--ink)] disabled:opacity-40", dim)} onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label="One fewer"><Minus size={13} /></button>
       <span className="min-w-7 text-center text-sm tabular-nums" aria-live="polite">{value}</span>
       <button type="button" className={cx("grid place-items-center rounded-full text-[var(--ink)] disabled:opacity-40", dim)} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="One more"><Plus size={13} /></button>
@@ -216,10 +216,10 @@ export function ImageUploader({ purpose, images, onChange, max = 6, label = "Pho
       </div>
       <div className="flex flex-wrap gap-2">
         {images.map((image, index) => (
-          <div key={image.assetId + index} className="group relative size-24 overflow-hidden rounded-[calc(var(--radius)*0.5)] border border-[var(--line)] bg-white">
+          <div key={image.assetId + index} className="group relative size-24 overflow-hidden rounded-[calc(var(--radius)*0.5)] border border-[var(--line)] bg-[var(--card)]">
             <img src={image.url} alt={image.alt || `Photo ${index + 1}`} className="size-full object-cover" />
-            <button type="button" onClick={() => onChange(images.filter((_, i) => i !== index))} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-[var(--ink)] text-white opacity-0 transition-opacity group-hover:opacity-100" aria-label="Remove photo"><X size={12} /></button>
-            {index === 0 ? <span className="absolute bottom-0 left-0 right-0 bg-[var(--ink)] py-0.5 text-center text-[0.6rem] font-semibold uppercase tracking-wide text-white">Main</span> : null}
+            <button type="button" onClick={() => onChange(images.filter((_, i) => i !== index))} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-[var(--inverse-bg)] text-[var(--inverse-fg)] opacity-0 transition-opacity group-hover:opacity-100" aria-label="Remove photo"><X size={12} /></button>
+            {index === 0 ? <span className="absolute bottom-0 left-0 right-0 bg-[var(--inverse-bg)] py-0.5 text-center text-[0.6rem] font-semibold uppercase tracking-wide text-[var(--inverse-fg)]">Main</span> : null}
           </div>
         ))}
         {images.length < max ? (

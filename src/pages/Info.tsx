@@ -57,7 +57,7 @@ export function InfoPage() {
             ))}
             <Link to="/faq" className="block link-quiet">FAQs</Link>
           </nav>
-          <div className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-white p-3 text-xs">
+          <div className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3 text-xs">
             <p className="font-semibold">Still stuck?</p>
             <p className="mt-1 text-[var(--muted)]">{shop.phone || "Message us"} · {shop.serviceHours || "Service hours listed on the contact page."}</p>
             <Link to="/contact" className="link mt-1 inline-block">Contact the shop</Link>
@@ -73,9 +73,9 @@ export function InfoPage() {
           </div>
           {slug === "returns" ? (
             <div className="mt-6 grid max-w-3xl gap-2 sm:grid-cols-3">
-              <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-3"><p className="display text-2xl">{shop.afterSales.returnWindowDays}</p><p className="text-xs text-[var(--muted)]">days to start a return after delivery</p></div>
-              <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-3"><p className="display text-2xl">{shop.afterSales.usedWarrantyDays}</p><p className="text-xs text-[var(--muted)]">days of warranty on pre-owned devices</p></div>
-              <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-3"><p className="display text-2xl">{shop.afterSales.replacementWithinDays}</p><p className="text-xs text-[var(--muted)]">days for a dead-on-arrival replacement</p></div>
+              <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3"><p className="display text-2xl">{shop.afterSales.returnWindowDays}</p><p className="text-xs text-[var(--muted)]">days to start a return after delivery</p></div>
+              <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3"><p className="display text-2xl">{shop.afterSales.usedWarrantyDays}</p><p className="text-xs text-[var(--muted)]">days of warranty on pre-owned devices</p></div>
+              <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3"><p className="display text-2xl">{shop.afterSales.replacementWithinDays}</p><p className="text-xs text-[var(--muted)]">days for a dead-on-arrival replacement</p></div>
             </div>
           ) : null}
           {slug === "delivery" ? (
@@ -107,12 +107,12 @@ function ContactPage() {
             {shop.supportEmail ? <div className="flex items-start gap-2"><Mail size={16} className="mt-0.5 text-[var(--brand)]" /><div><dt className="font-semibold">Email</dt><dd><a href={`mailto:${shop.supportEmail}`} className="link">{shop.supportEmail}</a></dd></div></div> : null}
             {shop.address ? <div className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 text-[var(--brand)]" /><div><dt className="font-semibold">Shop</dt><dd>{shop.address}</dd><dd className="text-xs text-[var(--muted)]">{shop.openingHours}</dd></div></div> : null}
           </dl>
-          <div className="mt-6 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 text-xs text-[var(--muted)]">
+          <div className="mt-6 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 text-xs text-[var(--muted)]">
             <p className="font-semibold text-[var(--ink)]">Faster answers</p>
             <p className="mt-1">Order status and courier details live on the <Link to="/track-order" className="link">tracking page</Link>. Warranty and return rules are written out in full, without small print.</p>
           </div>
         </div>
-        <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+        <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5">
           {sent ? (
             <div className="space-y-3">
               <Alert tone="ok" title="Message sent">We reply during service hours, usually the same day. A copy went to your inbox.</Alert>
@@ -179,7 +179,7 @@ export function FaqPage() {
             ))}
           </ul>
         ) : <Empty title="No questions in this topic yet" body="Try another topic, or ask us directly." action={<Link to="/contact" className="btn btn-primary">Ask the shop</Link>} />}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
           <div><p className="font-semibold">Still need an answer?</p><p className="text-xs text-[var(--muted)]">We reply during service hours, usually the same day.</p></div>
           <Link to="/contact" className="btn btn-primary btn-sm">Contact us</Link>
         </div>

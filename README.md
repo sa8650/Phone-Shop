@@ -17,7 +17,9 @@ The shop can sell new and certified pre-owned devices, take bKash, Nagad, Rocket
 - Accounts: profile, orders, saved addresses, reviews, notifications, password change, account closure.
 - Wishlist and comparison, both working for guests and moving into the account on sign-in.
 - Contact form, FAQs, policy pages, delivery page — all editable from the console.
-- Installable as an app: manifest, icons and a service worker that caches the shell and photos but never prices, stock or account data.
+- Installable as an app: manifest, icons and a service worker that caches the shell and photos but never prices, stock or account data. The installed name, colours and icon follow Site Settings.
+- Light, dark and system themes, remembered per browser and applied before the first paint, in the shop and the console alike.
+- The name, logo, favicon and page title saved in Site Settings are embedded in the HTML shell, so a custom brand never flashes the built-in default on refresh.
 - Server-rendered `<head>` for every public route, canonical URLs, Open Graph, JSON-LD, a sitemap index and honest 404/503 pages.
 
 **Console**
