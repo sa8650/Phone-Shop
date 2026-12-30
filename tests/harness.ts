@@ -179,9 +179,25 @@ export async function openShop(_world: World, admin: Client): Promise<void> {
     payments: {
       cod: { enabled: true, advanceMode: "none", advanceAmount: 0, codFee: 0, instructions: "" },
       bkash: { enabled: true, instructions: "Send money, then enter the transaction ID.", accountNumber: "01700000000", accountType: "Personal" },
+      allowCustomerPaymentProof: true,
     },
     delivery: { pickupEnabled: true, pickupLocation: "Shop", pickupHours: "10am to 8pm", pickupInstructions: "" },
   });
+  // Manual methods now live in their own table, so the fixture activates bKash the same way an admin would.
+  const { methods } = await admin.ok<{ methods: { id: string; code: string; label: string; kind: string; instructions: string; accountNumber: string; accountName: string; bankName: string; network: string; requirements: string[]; position: number; isActive: boolean }[] }>("GET", "/admin/payment-methods");
+  const bkash = methods.find((method) => method.code === "bkash");
+  if (bkash) {
+    await admin.ok("PUT", `/admin/payment-methods/${bkash.id}`, {
+      label: bkash.label, kind: bkash.kind, instructions: bkash.instructions, accountNumber: bkash.accountNumber,
+      accountName: bkash.accountName, bankName: bkash.bankName, network: bkash.network,
+      requirements: ["reference", "senderNumber"], position: bkash.position, isActive: true,
+    });
+  } else {
+    await admin.ok("POST", "/admin/payment-methods", {
+      label: "bKash", kind: "mfs", instructions: "Send money, then enter the transaction ID.",
+      accountNumber: "01700000000", requirements: ["reference", "senderNumber"], position: 10, isActive: true,
+    });
+  }
 }
 
 let sku = 1;

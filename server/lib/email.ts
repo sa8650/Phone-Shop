@@ -1,6 +1,6 @@
 import { isProduction, siteOrigin, type Ctx } from "../env";
 import { EMAIL_PLACEHOLDER, EMAIL_TEMPLATES, LOCKED_TEMPLATES, type EmailTemplateKey } from "../../shared/email-templates";
-import { formatMoney, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, type PaymentMethod } from "../../shared/domain";
+import { formatMoney, ORDER_STATUS_LABEL, paymentMethodLabel } from "../../shared/domain";
 import { newId } from "./crypto";
 import { getSettings } from "./settings";
 
@@ -233,8 +233,8 @@ export async function sendEmail(c: Ctx, mail: Mail): Promise<{ sent: boolean; er
 }
 
 /** Customer-facing labels used in order emails, kept next to the templates so they cannot drift. */
-export const describePayment = (method: PaymentMethod, amount: number, status: string): [string, string][] => [
-  ["Payment method", PAYMENT_METHOD_LABEL[method]],
+export const describePayment = (method: string, amount: number, status: string): [string, string][] => [
+  ["Payment method", paymentMethodLabel(method)],
   ["Amount", money(amount)],
   ["Payment status", status],
 ];

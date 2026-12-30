@@ -5,6 +5,7 @@ import { likeTerm, readPage } from "../lib/db";
 import { AppError, notFound } from "../lib/errors";
 import { limit } from "../lib/ratelimit";
 import { getSettings } from "../lib/settings";
+import { firstBanner } from "../services/presentation";
 import { facets, homepageCards, latestReviews, listProducts, productDetail, productReviews, specValues, toCard, cardSql, cardFrom, type CardRow, type ProductFilters, type SortKey } from "../services/catalog";
 import { deliveryQuote } from "../services/pricing";
 import { resolveSpecs, type SpecOverride } from "../../shared/specs";
@@ -12,7 +13,7 @@ import { resolveSpecs, type SpecOverride } from "../../shared/specs";
 export const storefront = new Hono<AppEnv>();
 
 interface SectionRow { id: string; key: string; label: string; heading: string; subheading: string; config: string; position: number; is_enabled: number }
-interface BannerRow { id: string; placement: string; eyebrow: string; title: string; subtitle: string; link: string; cta_label: string; tone: string; image_key: string | null }
+interface BannerRow { id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string; image_key: string | null; image_mobile_key: string | null }
 
 const safeJson = <T,>(value: string, fallback: T): T => {
   try { return JSON.parse(value) as T; } catch { return fallback; }
@@ -26,8 +27,8 @@ storefront.get("/home", async (c) => {
   const [sections, banners, categories, brands, reviews] = await Promise.all([
     db.all<SectionRow>("SELECT id, key, label, heading, subheading, config, position, is_enabled FROM homepage_sections ORDER BY position"),
     db.all<BannerRow>(
-      `SELECT b.id, b.placement, b.eyebrow, b.title, b.subtitle, b.link, b.cta_label, b.tone, m.object_key image_key
-       FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id
+      `SELECT b.id, b.placement, b.slot, b.eyebrow, b.title, b.subtitle, b.alt_text, b.link, b.cta_label, b.tone, m.object_key image_key, mm.object_key image_mobile_key
+       FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
        WHERE b.is_active = 1 AND b.placement IN ('home_hero', 'home_strip') AND (b.starts_at IS NULL OR b.starts_at <= ?) AND (b.ends_at IS NULL OR b.ends_at > ?)
        ORDER BY b.position, b.created_at`, now, now),
     db.all<{ id: string; slug: string; name: string; blurb: string; products: number }>(
@@ -39,22 +40,23 @@ storefront.get("/home", async (c) => {
     latestReviews(db, 6),
   ]);
 
-  const banner = (placement: string) => banners.filter((b) => b.placement === placement).map((b) => ({
-    id: b.id, eyebrow: b.eyebrow, title: b.title, subtitle: b.subtitle, link: b.link, cta: b.cta_label, tone: b.tone,
+  const banner = (placement: string, slot?: string) => banners.filter((b) => b.placement === placement && (slot === undefined || b.slot === slot)).map((b) => ({
+    id: b.id, eyebrow: b.eyebrow, title: b.title, subtitle: b.subtitle, alt: b.alt_text || b.title, link: b.link, cta: b.cta_label, tone: b.tone,
     image: b.image_key ? `/media/${b.image_key}` : null,
+    imageMobile: b.image_mobile_key ? `/media/${b.image_mobile_key}` : null,
   }));
 
   const content = await Promise.all(sections.filter((s) => s.is_enabled === 1).map(async (s) => {
     const config = safeJson<{ limit?: number; items?: { title: string; body: string }[] }>(s.config, {});
     const base = { key: s.key, label: s.label, heading: s.heading, subheading: s.subheading, config };
     switch (s.key) {
-      case "hero": return { ...base, banners: banner("home_hero") };
+      case "hero": return { ...base, banners: banner("home_hero"), sideBanners: banner("home_strip", "hero_side") };
       case "categories": return { ...base, categories };
       case "featured": return { ...base, products: await homepageCards(db, "featured", config.limit ?? 8, now) };
       case "new_arrivals": return { ...base, products: await homepageCards(db, "new", config.limit ?? 8, now) };
       case "used_devices": return { ...base, products: await homepageCards(db, "used", config.limit ?? 6, now) };
       case "best_sellers": return { ...base, products: await homepageCards(db, "best", config.limit ?? 8, now) };
-      case "offers": return { ...base, products: await homepageCards(db, "offers", config.limit ?? 4, now), banners: banner("home_strip") };
+      case "offers": return { ...base, products: await homepageCards(db, "offers", config.limit ?? 4, now), banners: banner("home_strip", "offers") };
       case "recommended": {
         const ids = c.req.query("seen")?.split(",").filter(Boolean).slice(0, 6) ?? [];
         const products = ids.length
@@ -104,7 +106,8 @@ storefront.get("/products", async (c) => {
       "SELECT id, slug, name, description, blurb, seo_title, seo_description FROM categories WHERE slug = ? AND is_active = 1", filters.categorySlug)
     : null;
   const specFilters = categoryRow ? await specFilterList(db, categoryRow.id, categoryRow.slug, filters.specs ?? {}) : [];
-  return c.json({ ...listed, filters: { ...filters, page: undefined }, facets: counts, category: categoryRow, specFilters });
+  const categoryBanner = categoryRow ? await firstBanner(db, "category") : null;
+  return c.json({ ...listed, filters: { ...filters, page: undefined }, facets: counts, category: categoryRow, specFilters, categoryBanner });
 });
 
 async function specFilterList(db: AppEnv["Variables"]["db"], categoryId: string, categorySlug: string, selected: Record<string, string>) {

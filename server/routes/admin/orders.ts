@@ -145,7 +145,9 @@ adminOrders.get("/payments", async (c) => {
   const rows = await c.var.db.all<{ id: string; order_id: string; order_number: string; customer_name: string; method: string; kind: string; amount_minor: number; status: string; reference: string; sender_number: string; proof_asset_id: string | null; created_at: number; total_minor: number }>(
     `SELECT p.id, p.order_id, o.order_number, o.customer_name, p.method, p.kind, p.amount_minor, p.status, p.reference, p.sender_number, p.proof_asset_id, p.created_at, o.total_minor
      FROM payments p JOIN orders o ON o.id = p.order_id WHERE (? = 'all' OR p.status = ?) ORDER BY p.created_at DESC LIMIT 100`, status, status);
-  return c.json({ payments: rows.map((r) => ({ ...r, proof: r.proof_asset_id ? `/api/admin/media/${r.proof_asset_id}` : null })) });
+  const methods = await c.var.db.all<{ code: string; label: string }>("SELECT code, label FROM payment_methods");
+  const labels = new Map(methods.map((row) => [row.code, row.label]));
+  return c.json({ payments: rows.map((r) => ({ ...r, methodLabel: labels.get(r.method) ?? PAYMENT_METHOD_LABEL[r.method as keyof typeof PAYMENT_METHOD_LABEL] ?? r.method, proof: r.proof_asset_id ? `/api/admin/media/${r.proof_asset_id}` : null })) });
 });
 
 /** Packing slip data. Prices stay on the invoice, so a slip can travel with the parcel. */

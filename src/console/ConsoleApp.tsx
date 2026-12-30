@@ -6,6 +6,8 @@ import { BrandsPage, CategoriesPage, InventoryPage, ProductEditorPage, ProductsP
 import { BannersPage, CouponsPage, HomepagePage } from "./Marketing";
 import { FaqsPage, MessagesPage, NewsletterPage, PagesPage } from "./Content";
 import { AuditPage, HealthPage, SettingsPage } from "./Settings";
+import { ChatsPage } from "./Chats";
+import { PaymentMethodsPage } from "./PaymentMethods";
 import { CustomersPage, StaffPage } from "./Admin";
 
 /** Every console screen lives under one shell, so navigation, badges and the guard stay in one place. */
@@ -17,6 +19,7 @@ export function ConsoleApp() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/:id" element={<OrderDetailPage />} />
         <Route path="payments" element={<PaymentsPage />} />
+        <Route path="payment-methods" element={<PaymentMethodsPage />} />
         <Route path="returns" element={<ReturnsPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:id" element={<ProductEditorPage />} />
@@ -30,6 +33,7 @@ export function ConsoleApp() {
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="messages" element={<MessagesPage />} />
+        <Route path="chats" element={<ChatsPage />} />
         <Route path="newsletter" element={<NewsletterPage />} />
         <Route path="staff" element={<StaffPage />} />
         <Route path="pages" element={<PagesPage />} />

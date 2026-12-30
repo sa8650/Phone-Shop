@@ -164,7 +164,7 @@ export function OrderDetailPage() {
                   {data.payments.map((payment) => (
                     <li key={payment.id} className="rounded border border-[var(--line)] p-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div><p className="text-sm font-semibold">{payment.method} · {payment.kind} · {money(payment.amount_minor)}</p><p className="text-xs text-[var(--muted)]">{payment.reference || "No reference"} · sender {payment.sender_number || "—"} · {dateTime(payment.created_at)}</p></div>
+                        <div><p className="text-sm font-semibold">{data.order.paymentMethodLabel} · {payment.kind} · {money(payment.amount_minor)}</p><p className="text-xs text-[var(--muted)]">{payment.reference || "No reference"} · sender {payment.sender_number || "—"} · {dateTime(payment.created_at)}</p></div>
                         <Pill value={payment.status} />
                       </div>
                       {payment.proofUrl ? <a href={payment.proofUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs link">Open the payment proof <ExternalLink size={11} /></a> : null}
@@ -328,7 +328,7 @@ function DeliveryForm({ busy, onSubmit }: { busy: boolean; onSubmit: (form: Reco
   );
 }
 
-interface PaymentRow { id: string; order_id: string; order_number: string; customer_name: string; method: string; kind: string; amount_minor: number; status: string; reference: string; sender_number: string; created_at: number; total_minor: number; proof: string | null }
+interface PaymentRow { id: string; order_id: string; order_number: string; customer_name: string; method: string; methodLabel?: string; kind: string; amount_minor: number; status: string; reference: string; sender_number: string; created_at: number; total_minor: number; proof: string | null }
 
 export function PaymentsPage() {
   const [status, setStatus] = useState("awaiting_verification");
@@ -349,7 +349,7 @@ export function PaymentsPage() {
               {payment.proof ? <a href={payment.proof} target="_blank" rel="noreferrer"><img src={payment.proof} alt="Payment proof" className="size-14 rounded object-cover" /></a> : <div className="grid size-14 place-items-center rounded bg-[var(--soft)] text-[0.6rem] text-[var(--muted)]">No proof</div>}
               <div className="min-w-0 flex-1">
                 <Link to={`/console/orders/${payment.order_id}`} className="mono text-sm font-semibold hover:text-[var(--brand)]">{payment.order_number}</Link>
-                <p className="text-xs text-[var(--muted)]">{payment.customer_name} · {payment.method} · {payment.kind} · {dateTime(payment.created_at)}</p>
+                <p className="text-xs text-[var(--muted)]">{payment.customer_name} · {payment.methodLabel ?? payment.method} · {payment.kind} · {dateTime(payment.created_at)}</p>
                 <p className="text-xs text-[var(--muted)]">Ref {payment.reference || "—"} · sender {payment.sender_number || "—"}</p>
               </div>
               <div className="text-right"><p className="text-sm font-semibold">{money(payment.amount_minor)}</p><Pill value={payment.status} /></div>

@@ -15,6 +15,8 @@ const LIMITS = {
   coupon: { ip: [60, 15 * MINUTE], subject: [20, 15 * MINUTE] },
   upload: { ip: [240, 60 * MINUTE], subject: [150, 60 * MINUTE] },
   message: { ip: [12, 60 * MINUTE], subject: [6, 60 * MINUTE] },
+  chat_message: { ip: [60, 10 * MINUTE], subject: [30, 5 * MINUTE] },
+  chat: { ip: [30, 10 * MINUTE], subject: [20, 10 * MINUTE] },
   review: { ip: [20, 60 * MINUTE], subject: [10, 60 * MINUTE] },
   ticket: { ip: [10, 60 * MINUTE], subject: [8, 60 * MINUTE] },
   search: { ip: [300, 5 * MINUTE], subject: [300, 5 * MINUTE] },

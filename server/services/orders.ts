@@ -1,9 +1,10 @@
 import {
   CAN_REVIEW, CANCELLABLE_BY_CUSTOMER, DELIVERY_METHOD_LABEL, ORDER_STATUS_LABEL, ORDER_TRANSITIONS, PAYMENT_METHOD_LABEL, PRE_DISPATCH,
   RELEASES_STOCK, RETURN_REASONS, RETURN_WINDOW_START, formatMoney, type DeliveryMethod, type OrderStatus,
-  type PaymentMethod, type PaymentStatus,
+  type PaymentStatus,
 } from "../../shared/domain";
 import type { Ctx } from "../env";
+import { findPaymentMethod, parseRequirements, toPublicMethod, type PublicPaymentMethod } from "./payments";
 import { keyedHash, newId, randomCode, safeEqualText } from "../lib/crypto";
 import type { Db } from "../lib/db";
 import { background, describeStatus, sendEmail, templates } from "../lib/email";
@@ -25,7 +26,7 @@ export interface PlaceOrderInput {
   postalCode: string;
   notes: string;
   deliveryMethod: DeliveryMethod;
-  paymentMethod: PaymentMethod;
+  paymentMethod: string;
   couponCode: string;
   expectedTotal: number;
   paymentReference: string;
@@ -100,7 +101,7 @@ export const orderEvent = (db: Db, orderId: string, type: string, from: string, 
     newId("oev"), orderId, type, from, to, message.slice(0, 400), actorId, actorKind, now,
   );
 
-const paymentStatusFor = (method: PaymentMethod, advance: number, reference: string): PaymentStatus => {
+const paymentStatusFor = (method: string, advance: number, reference: string): PaymentStatus => {
   if (method === "cod") {
     if (advance <= 0) return "cod_due";
     return reference ? "awaiting_verification" : "unpaid";
@@ -120,8 +121,12 @@ export async function placeOrder(c: Ctx, input: PlaceOrderInput): Promise<Placed
   if (existing) return { orderId: existing.id, orderNumber: existing.order_number, accessToken: c.var.user ? null : await guestOrderToken(c, existing.order_number), duplicate: true };
 
   if (input.deliveryMethod === "pickup" && !shop.delivery.pickupEnabled) throw conflict("Store pickup is not available right now.", "PICKUP_UNAVAILABLE");
-  const methodEnabled = input.paymentMethod === "cod" ? shop.payments.cod.enabled : shop.payments[input.paymentMethod]?.enabled;
+  const methodCode = input.paymentMethod.trim().toLowerCase();
+  const method = methodCode === "cod" ? null : await findPaymentMethod(db, methodCode);
+  const methodEnabled = methodCode === "cod" ? shop.payments.cod.enabled : Boolean(method?.is_active);
   if (!methodEnabled) throw conflict("That payment method is not available right now.", "PAYMENT_METHOD_UNAVAILABLE");
+  const methodLabel = methodCode === "cod" ? PAYMENT_METHOD_LABEL.cod : method!.label;
+  const requirements = method ? parseRequirements(method.requirements).filter((item) => item !== "proof" || shop.payments.allowCustomerPaymentProof) : [];
 
   const quote = await quoteCart(c, cart, { district: input.district, method: input.deliveryMethod, couponCode: input.couponCode, shop });
   if (!quote.lines.length) throw badRequest("Your cart is empty.", "CART_EMPTY");
@@ -132,10 +137,22 @@ export async function placeOrder(c: Ctx, input: PlaceOrderInput): Promise<Placed
 
   const couponId = quote.coupon?.id ?? "";
   const advance = quote.paymentAdvance;
+  if (requirements.includes("reference") && !input.paymentReference.trim()) {
+    throw new AppError(422, "VALIDATION", `Enter the ${method?.label ?? "payment"} transaction or reference ID.`, { fields: { paymentReference: "Enter the transaction or reference ID shown in your payment receipt." } });
+  }
   if (advance > 0 && !input.paymentReference.trim()) {
     throw new AppError(422, "VALIDATION", "Enter the transaction ID of the advance payment.", { fields: { paymentReference: "Enter the transaction ID of the advance payment." } });
   }
-  const paymentStatus = paymentStatusFor(input.paymentMethod, advance, input.paymentReference);
+  if (requirements.includes("senderNumber") && input.paymentSender.trim().length < 6) {
+    throw new AppError(422, "VALIDATION", "Enter the wallet or account number you paid from.", { fields: { paymentSender: "Enter the number the money was sent from." } });
+  }
+  if (requirements.includes("proof") && !c.var.user?.emailVerified) {
+    throw new AppError(422, "VALIDATION", "Sign in with a verified email to use this payment method, or choose another method.");
+  }
+  if (requirements.includes("proof") && !input.paymentProofAssetId) {
+    throw new AppError(422, "VALIDATION", "Attach a screenshot of the payment receipt.", { fields: { paymentProofAssetId: "Attach the receipt image." } });
+  }
+  const paymentStatus = paymentStatusFor(methodCode, advance, input.paymentReference);
 
   const now = Date.now();
   const orderId = newId("ord");
@@ -165,8 +182,8 @@ export async function placeOrder(c: Ctx, input: PlaceOrderInput): Promise<Placed
            subtotal_minor, discount_minor, tax_minor, total_minor, advance_expected_minor, coupon_id, coupon_code, placed_ip_hash, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         orderId, orderNumber, "", checkoutKey, null, cart.id, buyerId,
-        shop.orders.confirmCodAutomatically && input.paymentMethod === "cod" && advance === 0 ? "confirmed" : "pending",
-        paymentStatus, input.paymentMethod, PAYMENT_METHOD_LABEL[input.paymentMethod],
+        shop.orders.confirmCodAutomatically && methodCode === "cod" && advance === 0 ? "confirmed" : "pending",
+        paymentStatus, methodCode, methodLabel,
         input.fullName, input.phone, input.email, input.division, input.district, input.area, input.addressLine, input.postalCode, input.notes,
         input.deliveryMethod, quote.deliveryZone?.id ?? null, quote.deliveryFee,
         quote.subtotal, quote.discount, quote.tax, quote.total, advance, quote.coupon ? quote.coupon.code : "", quote.coupon ? quote.coupon.code : "",
@@ -201,7 +218,7 @@ export async function placeOrder(c: Ctx, input: PlaceOrderInput): Promise<Placed
         db.stmt(
           `INSERT INTO payments (id, order_id, method, kind, amount_minor, status, reference, sender_number, proof_asset_id, note, created_at, updated_at)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-          newId("pay"), orderId, input.paymentMethod, advance > 0 ? "advance" : "balance",
+          newId("pay"), orderId, methodCode, advance > 0 ? "advance" : "balance",
           advance > 0 ? advance : quote.total,
           input.paymentReference ? "awaiting_verification" : "awaiting_verification",
           input.paymentReference.toUpperCase(), input.paymentSender, input.paymentProofAssetId || null, "", now, now,
@@ -209,7 +226,7 @@ export async function placeOrder(c: Ctx, input: PlaceOrderInput): Promise<Placed
       ] : []),
       notifyStaffStmt(db, "orders.view", {
         kind: "order_new", title: `New order ${orderNumber}`,
-        body: `${quote.itemCount} item(s), ${formatMoney(quote.total)}, ${PAYMENT_METHOD_LABEL[input.paymentMethod]}`,
+        body: `${quote.itemCount} item(s), ${formatMoney(quote.total)}, ${methodLabel}`,
         link: `/console/orders/${orderId}`,
       }),
       ...(buyerId ? [notifyStmt(db, buyerId, "customer", { kind: "order_placed", title: `Order ${orderNumber} received`, body: "We will confirm it shortly.", link: `/orders/${orderNumber}` })] : []),
@@ -236,7 +253,7 @@ export async function placeOrder(c: Ctx, input: PlaceOrderInput): Promise<Placed
       ["Delivery", quote.deliveryFee ? formatMoney(quote.deliveryFee) : "Free"],
       ...(quote.tax ? [["Tax", formatMoney(quote.tax)] as [string, string]] : []),
       ["Total", formatMoney(quote.total)],
-      ["Payment", PAYMENT_METHOD_LABEL[input.paymentMethod]],
+      ["Payment", methodLabel],
       ...(advance ? [["Advance due now", formatMoney(advance)] as [string, string]] : []),
     ];
     const to = input.email || c.var.user?.email;
@@ -275,7 +292,7 @@ export const guestOrderToken = (c: Ctx, orderNumber: string): Promise<string> =>
 
 export interface OrderRow {
   id: string; order_number: string; invoice_number: string; user_id: string | null; status: OrderStatus; payment_status: PaymentStatus;
-  payment_method: PaymentMethod; payment_method_label: string; customer_name: string; phone: string; email: string; division: string;
+  payment_method: string; payment_method_label: string; customer_name: string; phone: string; email: string; division: string;
   district: string; area: string; address_line: string; postal_code: string; notes: string; delivery_method: DeliveryMethod;
   delivery_fee_minor: number; subtotal_minor: number; discount_minor: number; tax_minor: number; total_minor: number; advance_expected_minor: number;
   coupon_code: string; cancel_reason: string; cancel_note: string; created_at: number; updated_at: number; delivered_at: number | null; completed_at: number | null;
@@ -311,9 +328,13 @@ export async function orderDetail(c: Ctx, order: OrderRow, options: { staff: boo
       "SELECT id, order_item_id, reason, details, status, refund_amount_minor, decision_note, created_at FROM return_requests WHERE order_id = ? ORDER BY created_at DESC", order.id),
   ]);
   const reviewed = await c.var.db.all<{ order_item_id: string }>("SELECT order_item_id FROM reviews WHERE order_id = ?", order.id);
+  const { shop } = await getSettings(c.var.db);
+  const methodRow = order.payment_method === "cod" ? null : await findPaymentMethod(c.var.db, order.payment_method);
+  const paymentMethodDetails: PublicPaymentMethod | null = methodRow ? toPublicMethod(methodRow, shop.payments.allowCustomerPaymentProof) : null;
   const paidVerified = payments.filter((p) => p.status === "verified" || p.status === "collected").reduce((sum, p) => sum + p.amount_minor, 0);
   const refunded = payments.filter((p) => p.kind === "refund").reduce((sum, p) => sum + p.amount_minor, 0);
   return {
+    paymentMethodDetails,
     order: {
       id: order.id, number: order.order_number, invoice: order.invoice_number, status: order.status, statusLabel: ORDER_STATUS_LABEL[order.status],
       paymentStatus: order.payment_status, paymentMethod: order.payment_method, paymentMethodLabel: order.payment_method_label,
@@ -398,7 +419,7 @@ export async function cancelOrder(c: Ctx, order: OrderRow, reason: string, note:
 }
 
 /** Customer submits a transaction ID for an advance payment. Nothing is marked paid here. */
-export async function submitPayment(c: Ctx, order: OrderRow, input: { amount: number; method: PaymentMethod; reference: string; sender: string; proofAssetId: string }): Promise<void> {
+export async function submitPayment(c: Ctx, order: OrderRow, input: { amount: number; method: string; reference: string; sender: string; proofAssetId: string }): Promise<void> {
   if (["paid", "refunded"].includes(order.payment_status)) throw conflict("This order's payment is already settled.", "PAYMENT_SETTLED");
   if (order.status === "cancelled") throw conflict("This order was cancelled.", "ORDER_CANCELLED");
   const used = await c.var.db.one("SELECT 1 FROM payments WHERE reference = ? AND reference <> '' AND status IN ('awaiting_verification','verified')", input.reference);

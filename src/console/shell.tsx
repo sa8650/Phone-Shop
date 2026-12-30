@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
   AlertTriangle, ArrowLeft, Bell, Boxes, ChartNoAxesCombined, ClipboardList, Cog, FileText,
   Image as ImageIcon, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, MessageSquare, PackageSearch,
-  ReceiptText, RotateCcw, ShieldCheck, ShoppingBag, Star, Store, Tags, TicketPercent, Users, X,
+  CreditCard, ReceiptText, RotateCcw, ShieldCheck, ShoppingBag, Star, Store, Tags, TicketPercent, Users, X,
 } from "lucide-react";
 import { post } from "../lib/api";
 import { useAsync, useDocumentTitle, useScrollLock } from "../lib/hooks";
@@ -13,7 +13,7 @@ import { Loading, cx } from "../components/ui";
 import { ThemeChoices, ThemeMenu } from "../components/ThemeToggle";
 
 interface NavItem { to: string; label: string; icon: React.ReactNode; permission?: string; badge?: keyof Badges }
-interface Badges { payments: number; reviews: number; messages: number; returns: number; notifications: number }
+interface Badges { payments: number; reviews: number; messages: number; chats: number; returns: number; notifications: number }
 
 const GROUPS: { label: string; items: NavItem[] }[] = [
   { label: "Today", items: [
@@ -37,13 +37,15 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
   ] },
   { label: "People", items: [
     { to: "/console/customers", label: "Customers", icon: <Users size={16} />, permission: "customers.view" },
-    { to: "/console/messages", label: "Messages", icon: <MessageSquare size={16} />, permission: "messages.manage", badge: "messages" },
+    { to: "/console/chats", label: "Chats", icon: <MessageSquare size={16} />, permission: "messages.manage", badge: "chats" },
+    { to: "/console/messages", label: "Messages", icon: <Mail size={16} />, permission: "messages.manage", badge: "messages" },
     { to: "/console/newsletter", label: "Newsletter", icon: <Mail size={16} />, permission: "newsletter.manage" },
     { to: "/console/staff", label: "Staff", icon: <ShieldCheck size={16} />, permission: "staff.manage" },
   ] },
   { label: "The shop", items: [
     { to: "/console/pages", label: "Pages", icon: <FileText size={16} />, permission: "content.manage" },
     { to: "/console/faqs", label: "FAQs", icon: <LifeBuoy size={16} />, permission: "content.manage" },
+    { to: "/console/payment-methods", label: "Payment methods", icon: <CreditCard size={16} />, permission: "settings.shop" },
     { to: "/console/settings", label: "Settings", icon: <Cog size={16} />, permission: "settings.site" },
     { to: "/console/health", label: "Health", icon: <AlertTriangle size={16} /> },
     { to: "/console/audit", label: "Audit log", icon: <ClipboardList size={16} />, permission: "audit.view" },
@@ -68,11 +70,11 @@ export function ConsoleShell() {
 
   const notifications = useAsync<{ notifications: { id: string; kind: string; title: string; body: string; link: string; created_at: number; read_at: number | null }[]; unread: number }>(
     (signal) => (user ? import("../lib/api").then(({ get }) => get("/admin/notifications", signal)) : Promise.resolve({ notifications: [], unread: 0 })), [user?.id]);
-  const counts = useAsync<{ paymentsToVerify: number; reviewsPending: number; messagesNew: number; returnsOpen: number }>(
+  const counts = useAsync<{ paymentsToVerify: number; reviewsPending: number; messagesNew: number; chatsUnread: number; returnsOpen: number }>(
     (signal) => (user ? import("../lib/api").then(({ get }) => get<{ counts: Record<string, number> }>("/admin/dashboard?range=today", signal)).then((d) => ({
       paymentsToVerify: Number(d.counts?.paymentsToVerify ?? 0), reviewsPending: Number(d.counts?.reviewsPending ?? 0),
-      messagesNew: Number(d.counts?.messagesNew ?? 0), returnsOpen: Number(d.counts?.returnsOpen ?? 0),
-    })) : Promise.resolve({ paymentsToVerify: 0, reviewsPending: 0, messagesNew: 0, returnsOpen: 0 })), [user?.id]);
+      messagesNew: Number(d.counts?.messagesNew ?? 0), chatsUnread: Number(d.counts?.chatsUnread ?? 0), returnsOpen: Number(d.counts?.returnsOpen ?? 0),
+    })) : Promise.resolve({ paymentsToVerify: 0, reviewsPending: 0, messagesNew: 0, chatsUnread: 0, returnsOpen: 0 })), [user?.id]);
 
   if (loading) return <div className="wrap py-16"><Loading rows={5} /></div>;
   if (!user) return <div className="wrap py-16 text-sm text-[var(--muted)]">Taking you to sign in…</div>;
@@ -88,7 +90,7 @@ export function ConsoleShell() {
 
   const badges: Badges = {
     payments: Number(counts.data?.paymentsToVerify ?? 0), reviews: Number(counts.data?.reviewsPending ?? 0),
-    messages: Number(counts.data?.messagesNew ?? 0), returns: Number(counts.data?.returnsOpen ?? 0),
+    messages: Number(counts.data?.messagesNew ?? 0), chats: Number(counts.data?.chatsUnread ?? 0), returns: Number(counts.data?.returnsOpen ?? 0),
     notifications: notifications.data?.unread ?? 0,
   };
 

@@ -1,5 +1,5 @@
 /* Offline shell. Pages, prices and account data always come from the server. */
-const SHELL = "voltra-shell-v2";
+const SHELL = "voltra-shell-v3";
 const PHOTOS = "voltra-photos-v1";
 const PHOTO_LIMIT = 120;
 const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>You are offline</title>

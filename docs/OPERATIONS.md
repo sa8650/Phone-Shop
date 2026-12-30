@@ -7,9 +7,10 @@ For the person who looks after the shop. Everything here is done from the consol
 ### A new working day
 
 1. Dashboard, "Waiting on you": payments to verify, returns, reviews, messages, out-of-stock items.
-2. **Payments**: open each proof, match the sender number and reference against the bKash/Nagad/Rocket statement or bank account, then verify or reject with a reason.
+2. **Payments**: open each proof, match the sender number and reference against the account shown for that method in **Payment methods** — bKash/Nagad/Rocket statement, bank account or crypto wallet — then verify or reject with a reason.
 3. **Orders**: move confirmed orders through processing → ready to ship, then add courier details and the consignment number so the customer's tracking page has something real on it.
-4. **Inventory**: after a delivery arrives, adjust stock with the reason "new delivery". Every change is a movement row, not an overwrite.
+4. **Chats**: answer anything unread, then set the thread to Replied; close it when the question is settled. A customer reply reopens a pending thread.
+5. **Inventory**: after a delivery arrives, adjust stock with the reason "new delivery". Every change is a movement row, not an overwrite.
 
 ### Taking on a new staff member
 
@@ -18,6 +19,29 @@ For the person who looks after the shop. Everything here is done from the consol
 3. If a custom split of duties is needed, **Staff → New role** with exactly the permissions they need.
 
 Removing access does not delete their customer account or their orders.
+
+### Adding or changing a payment method
+
+1. **Payment methods → New method**. Give it the name customers see, the type, the account or public wallet address, the network where relevant, and the instructions.
+2. Choose what the customer must send: a transaction/reference ID, the sender number, a receipt image, or any combination. The API enforces the same list the form promises. A method that requires a receipt is offered to signed-in customers only, because a guest cannot upload a private file.
+3. Order and activate it. Only active methods appear at checkout. Cash on delivery is a separate switch in **Settings → Payments**.
+4. To retire a method that has already handled money, turn it off instead of deleting it — old orders keep their label. Deleting a method with no payments is allowed.
+5. Never ask a buyer for a PIN, private key or seed phrase, and never paste one into an instruction field.
+
+### Turning email verification on or off
+
+1. **Settings → General → Require email verification**. It is on by default. The change applies immediately to new registrations and to sign-in.
+2. While off: a new account is signed in straight away, and an old unconfirmed account is accepted on its next sign-in.
+3. While on: a new account must enter the six-digit code. A password sign-in for an unconfirmed address returns a specific error with the address, and the interface moves to the code step where a fresh code can be resent. Hiding the form is not what enforces this; the API checks it.
+4. Turn it on before a launch or after a spam wave. Turning it off is useful while Brevo is being set up, but it means unconfirmed addresses can order and review.
+
+### Running the chat inbox
+
+1. **Chats** shows unread counts. Filter to *Needs a reply*; the panel polls for new messages while it is open.
+2. Reply in the thread. The status becomes *Replied* and the buyer sees a badge on their chat bubble.
+3. Close the thread when finished. A closed thread cannot be replied to by either side until staff reopen it.
+4. Guest threads are tied to a device token, not an email. Never ask for or paste that token anywhere; it is not needed for support.
+5. Chat is near-real-time polling, not a websocket. If a message feels delayed, refresh the inbox; nothing is lost.
 
 ### Changing prices or running an offer
 
@@ -58,6 +82,13 @@ Site Settings saves branding immediately; the shell embeds the saved name and lo
 ### A migration needs to be undone
 
 Migrations are append-only. Never edit an applied migration. Write a new one that reverses the change, test it locally with `npm run check:migrations`, then apply it. Restoring a backup is the last resort, not the first.
+
+### The homepage hero looks wrong
+
+1. **Banners → Homepage carousel** controls the large slides; **Homepage side banners** controls the two smaller cards; **Offers strip** sits above the offers products. **Category pages** and **Checkout** each show their first active banner. Only active banners inside their date window appear.
+2. Upload a desktop and a mobile crop. The mobile view falls back to the desktop image if there is no mobile crop.
+3. Use **Preview** before publishing, and the up/down buttons to reorder. The order is saved in the database.
+4. A blank hero usually means no active slide. The storefront shows its built-in fallback instead of an empty box.
 
 ### A customer's account is compromised
 

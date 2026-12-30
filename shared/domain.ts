@@ -132,7 +132,6 @@ export const STAFF_CANCEL_REASONS: Record<string, string> = {
 // -------------------------------------------------------------------- payments
 
 export type PaymentMethod = "cod" | "bkash" | "nagad" | "rocket" | "bank";
-export const PAYMENT_METHODS: PaymentMethod[] = ["cod", "bkash", "nagad", "rocket", "bank"];
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   cod: "Cash on delivery",
   bkash: "bKash",
@@ -140,7 +139,9 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   rocket: "Rocket",
   bank: "Bank transfer",
 };
-export const MANUAL_METHODS: PaymentMethod[] = ["bkash", "nagad", "rocket", "bank"];
+/** Manual methods are configured in the database, so any shop-defined code can reach the order tables. */
+export type PaymentCode = string;
+export const paymentMethodLabel = (code: string): string => PAYMENT_METHOD_LABEL[code as PaymentMethod] ?? code.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export type PaymentStatus = "unpaid" | "awaiting_verification" | "partially_paid" | "paid" | "cod_due" | "refunded" | "failed";
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {

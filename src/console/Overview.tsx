@@ -16,7 +16,7 @@ export interface Overview {
   lowStock: { id: string; name: string; variant: string; sku: string; stock: number; threshold: number }[];
   outOfStock: { id: string; name: string; sku: string }[];
   paymentMethods: { method: string; label: string; orders: number; amount: number }[];
-  counts: { products: number; drafts: number; reviewsPending: number; messagesNew: number; paymentsToVerify: number; returnsOpen: number };
+  counts: { products: number; drafts: number; reviewsPending: number; messagesNew: number; chatsUnread: number; paymentsToVerify: number; returnsOpen: number };
   recentOrders: { id: string; order_number: string; customer_name: string; status: string; statusLabel: string; total_minor: number; created_at: number; payment_status: string }[];
   pendingMigrations: string[];
 }
@@ -70,7 +70,8 @@ export function DashboardPage() {
                 <QueueRow to="/console/payments" label="Payments to verify" value={data.counts.paymentsToVerify} />
                 <QueueRow to="/console/returns" label="Open returns" value={data.counts.returnsOpen} />
                 <QueueRow to="/console/reviews" label="Reviews to moderate" value={data.counts.reviewsPending} />
-                <QueueRow to="/console/messages" label="Unread messages" value={data.counts.messagesNew} />
+                <QueueRow to="/console/chats" label="Unread chats" value={data.counts.chatsUnread} />
+                <QueueRow to="/console/messages" label="Unread contact messages" value={data.counts.messagesNew} />
                 <QueueRow to="/console/inventory?state=out" label="Out of stock" value={data.outOfStock.length} />
               </ul>
               <LinkButton to="/console/products/new" size="sm" variant="ghost" className="mt-3">Add a product <ArrowUpRight size={14} /></LinkButton>

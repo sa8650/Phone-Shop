@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type PaymentMethod } from "../../shared/domain";
+import { listPaymentMethods, toPublicMethod } from "./payments";
 import type { Ctx } from "../env";
 import { getSettings } from "../lib/settings";
 import { resolvedSeoTitle, type SiteSettings } from "../../shared/settings";
@@ -10,7 +10,7 @@ import { findCart } from "./cart";
  */
 export async function publicSettings(c: Ctx) {
   const { site, shop } = await getSettings(c.var.db);
-  const enabledMethods = PAYMENT_METHODS.filter((m) => shop.payments[m].enabled).map((m) => ({ id: m, label: PAYMENT_METHOD_LABEL[m] }));
+  const methods = (await listPaymentMethods(c.var.db)).map((row) => toPublicMethod(row, shop.payments.allowCustomerPaymentProof));
   return {
     site: publicSiteSettings(site),
     shop: {
@@ -22,16 +22,16 @@ export async function publicSettings(c: Ctx) {
       serviceHours: shop.business.serviceHours,
       currency: { code: shop.pricing.currencyCode, symbol: shop.pricing.currencySymbol, decimals: shop.pricing.decimals },
       tax: { enabled: shop.pricing.taxEnabled, label: shop.pricing.taxLabel, percent: shop.pricing.taxPercent, included: shop.pricing.taxIncluded },
+      paymentMethods: methods,
       payments: {
-        enabled: enabledMethods,
-        instructions: Object.fromEntries(PAYMENT_METHODS.map((m) => [m, shop.payments[m as PaymentMethod]?.instructions ?? ""])),
-        accounts: Object.fromEntries(PAYMENT_METHODS.map((m) => {
-          const entry = shop.payments[m as PaymentMethod] as { accountNumber?: string; accountType?: string; bankName?: string; accountName?: string; branch?: string } | undefined;
-          return [m, { number: entry?.accountNumber ?? "", type: entry?.accountType ?? "", bank: entry?.bankName ?? "", holder: entry?.accountName ?? "", branch: entry?.branch ?? "" }];
-        })),
+        // Kept for older clients and for the COD switch; the manual methods come from payment_methods.
+        enabled: methods.map((method) => ({ id: method.id, label: method.label })),
+        instructions: Object.fromEntries(methods.map((method) => [method.id, method.instructions])),
+        accounts: Object.fromEntries(methods.map((method) => [method.id, { number: method.accountNumber, type: method.kind, bank: method.bankName, holder: method.accountName, branch: "", network: method.network }])),
         advanceMode: shop.payments.cod.advanceMode,
         advanceAmount: shop.payments.cod.advanceAmount,
         codFee: shop.payments.cod.codFee,
+        codEnabled: shop.payments.cod.enabled,
         verificationNote: shop.payments.verificationNote,
         allowProof: shop.payments.allowCustomerPaymentProof,
       },
@@ -67,7 +67,7 @@ export function publicSiteSettings(site: SiteSettings) {
     showConditionBadges: site.appearance.showConditionBadges,
     navigation: site.navigation,
     seo: { defaultTitle: resolvedSeoTitle(site), defaultDescription: site.seo.defaultDescription, allowIndexing: site.seo.allowIndexing },
-    general: { maintenanceMode: site.general.maintenanceMode, maintenanceMessage: site.general.maintenanceMessage, signupEnabled: site.general.signupEnabled },
+    general: { maintenanceMode: site.general.maintenanceMode, maintenanceMessage: site.general.maintenanceMessage, signupEnabled: site.general.signupEnabled, emailVerificationRequired: site.general.emailVerificationRequired },
   };
 }
 
@@ -79,4 +79,28 @@ export async function sessionCounts(c: Ctx): Promise<{ cart: number; wishlist: n
     c.var.user ? c.var.db.one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND read_at IS NULL", c.var.user.id) : Promise.resolve(null),
   ]);
   return { cart: cartCount?.n ?? 0, wishlist: wishlist?.n ?? 0, notifications: notifications?.n ?? 0 };
+}
+export interface PublicBanner {
+  id: string; eyebrow: string; title: string; subtitle: string; alt: string; link: string; cta: string; tone: string;
+  image: string | null; imageMobile: string | null;
+}
+
+/** The first active banner for a placement, used by the category and checkout strips. */
+export async function firstBanner(db: Ctx["var"]["db"], placement: string, now = Date.now()): Promise<PublicBanner | null> {
+  const row = await db.one<{
+    id: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string;
+    image_key: string | null; image_mobile_key: string | null;
+  }>(
+    `SELECT b.id, b.eyebrow, b.title, b.subtitle, b.alt_text, b.link, b.cta_label, b.tone,
+            m.object_key image_key, mm.object_key image_mobile_key
+     FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
+     WHERE b.is_active = 1 AND b.placement = ? AND (b.starts_at IS NULL OR b.starts_at <= ?) AND (b.ends_at IS NULL OR b.ends_at > ?)
+     ORDER BY b.position, b.created_at LIMIT 1`, placement, now, now);
+  if (!row) return null;
+  return {
+    id: row.id, eyebrow: row.eyebrow, title: row.title, subtitle: row.subtitle, alt: row.alt_text || row.title,
+    link: row.link, cta: row.cta_label, tone: row.tone,
+    image: row.image_key ? `/media/${row.image_key}` : null,
+    imageMobile: row.image_mobile_key ? `/media/${row.image_mobile_key}` : null,
+  };
 }

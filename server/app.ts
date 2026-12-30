@@ -18,6 +18,8 @@ import { adminCatalog } from "./routes/admin/catalog";
 import { adminMarketing } from "./routes/admin/marketing";
 import { adminOrders } from "./routes/admin/orders";
 import { adminSite } from "./routes/admin/site";
+import { adminPayments } from "./routes/admin/payments";
+import { adminChats, chat } from "./routes/chat";
 import { scheduleMaintenance } from "./services/maintenance";
 import { renderPage, robots, sitemap } from "./seo";
 
@@ -73,6 +75,7 @@ api.route("/", cart);
 api.route("/", checkout);
 api.route("/", interaction);
 api.route("/", storefront);
+api.route("/", chat);
 api.route("/", uploads);
 
 // One console, one guard. Each route inside still checks the exact permission it needs.
@@ -80,7 +83,7 @@ api.use("/admin/*", async (c, next) => {
   requireStaff(c);
   await next();
 });
-for (const router of [adminSite, adminCatalog, adminOrders, adminMarketing]) api.route("/admin", router);
+for (const router of [adminSite, adminCatalog, adminOrders, adminMarketing, adminPayments, adminChats]) api.route("/admin", router);
 
 api.get("/session", async (c) => c.json(await sessionPayload(c)));
 

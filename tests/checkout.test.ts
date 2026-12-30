@@ -142,7 +142,7 @@ describe("checkout", () => {
     const quote = await buyer.ok("GET", "/checkout/quote?district=Dhaka&method=courier");
     const placed = await buyer.ok("POST", "/checkout", {
       idempotencyKey: orderKey(), address: address(), email: "badpay@shop.test", notes: "", deliveryMethod: "courier", paymentMethod: "bkash",
-      couponCode: "", expectedTotal: quote.total, paymentReference: "WRONGREF",
+      couponCode: "", expectedTotal: quote.total, paymentReference: "WRONGREF", paymentSender: "01712345678",
     });
     const detail = await admin.ok("GET", `/admin/orders/${placed.orderId}`);
     const pending = detail.payments.find((p: { status: string }) => p.status === "awaiting_verification");

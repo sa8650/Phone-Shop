@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, PackagePlus, Plus, Trash2 } from "lucide-react";
-import { get, post, put, del, fromMinor, toMinor } from "../lib/api";
+import { get, post, put, patch, del, fromMinor, toMinor } from "../lib/api";
 import { useAsync, useDebounced } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
@@ -118,8 +118,8 @@ export function ProductEditorPage() {
 
   const detail = useAsync<{ product: Record<string, unknown>; specFields: SpecField[]; categories: { id: string; name: string }[]; brands: { id: string; name: string }[] }>(
     (signal) => (creating ? Promise.reject(new Error("new")) : get(`/admin/products/${id}`, signal)), [id]);
-  const catalog = useAsync<{ categories: { id: string; name: string; slug: string; specs: SpecField[] }[] }>((signal) => get<{ categories: { id: string; name: string; slug: string; specs: SpecField[] }[] }>("/admin/categories", signal).catch(() => ({ categories: [] })), []);
-  const categoriesList = detail.data?.categories ?? catalog.data?.categories.map((c) => ({ id: c.id, name: c.name })) ?? categories;
+  const catalog = useAsync<{ categories: { id: string; name: string; slug: string; is_active: number; specs: SpecField[] }[] }>((signal) => get<{ categories: { id: string; name: string; slug: string; is_active: number; specs: SpecField[] }[] }>("/admin/categories", signal).catch(() => ({ categories: [] })), []);
+  const categoriesList = detail.data?.categories ?? catalog.data?.categories.filter((c) => c.is_active || c.id === form.categoryId).map((c) => ({ id: c.id, name: c.name })) ?? categories;
 
   useEffect(() => {
     if (!detail.data) return;
@@ -372,27 +372,111 @@ interface CategoryRow { id: string; slug: string; name: string; blurb: string; d
 
 export function CategoriesPage() {
   const { data, error, loading, reload } = useAsync<{ categories: CategoryRow[] }>((signal) => get("/admin/categories", signal), []);
+  const { push } = useToast();
   const [editing, setEditing] = useState<CategoryRow | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [removing, setRemoving] = useState<CategoryRow | null>(null);
   return (
-    <ConsolePage title="Categories" intro="Categories decide the spec fields, the shop filters and the URLs.">
+    <ConsolePage title="Categories" intro="Categories decide the spec fields, the shop filters and the URLs. Inactive categories disappear from the shop, the navigation and the new-product form; their products keep working." actions={<Button size="sm" onClick={() => setCreating(true)}><Plus size={14} /> New category</Button>}>
       <ErrorNote error={error} />
-      {loading && !data ? <Loading rows={4} /> : (
+      {loading && !data ? <Loading rows={4} /> : data?.categories.length ? (
         <div className="grid gap-2 sm:grid-cols-2">
-          {data?.categories.map((category) => (
+          {data.categories.map((category) => (
             <div key={category.id} className="card p-3">
               <div className="flex items-start justify-between gap-2">
-                <div><p className="font-semibold">{category.name}</p><p className="mono text-[0.65rem] text-[var(--muted)]">/{category.slug} · {category.products} products</p></div>
-                {category.is_active ? <Pill value="active" /> : <Pill value="hidden" />}
+                <div className="min-w-0"><p className="truncate font-semibold">{category.name}</p><p className="mono text-[0.65rem] text-[var(--muted)]">/{category.slug} · {category.products} products</p></div>
+                <Pill value={category.is_active ? "active" : "hidden"} />
               </div>
-              <p className="mt-1 line-clamp-2 text-xs text-[var(--muted)]">{category.blurb || category.description}</p>
+              <p className="mt-1 line-clamp-2 text-xs text-[var(--muted)]">{category.blurb || category.description || "No description yet."}</p>
               <p className="mt-1 text-xs text-[var(--muted)]">{category.specs.length} spec fields · {category.specs.filter((s) => s.isFilterable).length} filters</p>
-              <Button size="sm" variant="ghost" className="mt-2" onClick={() => setEditing(category)}>Edit</Button>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <Button size="sm" variant="ghost" onClick={() => setEditing(category)}>Edit</Button>
+                <button className="text-xs text-[var(--danger)] hover:underline" onClick={() => setRemoving(category)}>Delete</button>
+                <span className="ml-auto"><Switch checked={Boolean(category.is_active)} label={category.is_active ? "Visible" : "Hidden"} onChange={async (checked) => {
+                  try { await patch(`/admin/categories/${category.id}/status`, { isActive: checked }); push(checked ? "Category is visible" : "Category hidden from the shop"); reload(); }
+                  catch (err) { push(err instanceof Error ? err.message : "Could not change it.", "error"); }
+                }} /></span>
+              </div>
             </div>
           ))}
         </div>
-      )}
+      ) : <Empty title="No categories yet" body="Add the first category before publishing products." action={<Button onClick={() => setCreating(true)}>New category</Button>} />}
+
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit category" wide>{editing ? <CategoryForm category={editing} onDone={() => { setEditing(null); reload(); }} /> : null}</Modal>
+      <Modal open={creating} onClose={() => setCreating(false)} title="New category">{creating ? <NewCategoryForm onDone={() => { setCreating(false); reload(); }} /> : null}</Modal>
+      <Modal open={Boolean(removing)} onClose={() => setRemoving(null)} title="Delete category">
+        {removing ? <DeleteCategory category={removing} categories={data?.categories ?? []} onDone={() => { setRemoving(null); reload(); }} /> : null}
+      </Modal>
     </ConsolePage>
+  );
+}
+
+function NewCategoryForm({ onDone }: { onDone: () => void }) {
+  const { push } = useToast();
+  const [form, setForm] = useState({ name: "", blurb: "", description: "", position: 0, isActive: true });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  return (
+    <div className="space-y-3">
+      <Field label="Name" htmlFor="new-cat" error={fields.name} hint="The web address is made from this name and never changes."><Input id="new-cat" value={form.name} aria-invalid={Boolean(fields.name)} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Tablets" /></Field>
+      <Field label="Short blurb" optional htmlFor="new-cat-blurb"><Input id="new-cat-blurb" value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} /></Field>
+      <Field label="Description" optional htmlFor="new-cat-desc"><Textarea id="new-cat-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} /></Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Order" htmlFor="new-cat-pos" hint="Lower numbers appear first."><Input id="new-cat-pos" value={form.position} inputMode="numeric" onChange={(e) => setForm({ ...form, position: Number(e.target.value.replace(/[^\d]/g, "") || 0) })} /></Field>
+        <div className="flex items-end pb-1"><Switch checked={form.isActive} onChange={(checked) => setForm({ ...form, isActive: checked })} label="Visible in the shop" /></div>
+      </div>
+      {error ? <ErrorNote error={new Error(error)} /> : null}
+      <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onDone}>Cancel</Button><Button loading={busy} onClick={async () => {
+        setBusy(true); setError(null); setFields({});
+        try {
+          const result = await post<{ category: { id: string } }>("/admin/categories", form);
+          push("Category created. Add spec fields from Edit."); void result; onDone();
+        } catch (err) {
+          if (err && typeof err === "object" && "fields" in err) setFields((err as { fields: Record<string, string> }).fields ?? {});
+          setError(err instanceof Error ? err.message : "Could not create it.");
+        } finally { setBusy(false); }
+      }}>Create category</Button></div>
+    </div>
+  );
+}
+
+function DeleteCategory({ category, categories, onDone }: { category: CategoryRow; categories: CategoryRow[]; onDone: () => void }) {
+  const { push } = useToast();
+  const [target, setTarget] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const options = categories.filter((row) => row.id !== category.id);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">{category.products > 0
+        ? `${category.name} still has ${category.products} product${category.products === 1 ? "" : "s"}. Move them to another category first, or hide this category instead.`
+        : `Delete ${category.name}? This cannot be undone.`}</p>
+      {category.products > 0 ? (
+        <Field label="Move products to" htmlFor="move-to" hint="The category itself and its spec fields are removed. The products stay published where they are moved.">
+          <Select id="move-to" value={target} onChange={(e) => { setTarget(e.target.value); setError(null); }}>
+            <option value="">Choose a category</option>
+            {options.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </Select>
+        </Field>
+      ) : null}
+      {category.products > 0 && !target ? <p className="field-hint">Pick a destination to enable the delete button.</p> : null}
+      {error ? <ErrorNote error={new Error(error)} /> : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" onClick={onDone}>Cancel</Button>
+        <Button variant="danger" loading={busy} disabled={category.products > 0 && !target} onClick={async () => {
+          setBusy(true); setError(null);
+          try {
+            const query = target ? `?reassignTo=${encodeURIComponent(target)}` : "";
+            const result = await del<{ movedProducts: number }>(`/admin/categories/${category.id}${query}`);
+            push(result.movedProducts ? `Category deleted, ${result.movedProducts} products moved` : "Category deleted");
+            onDone();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not delete it.");
+          } finally { setBusy(false); }
+        }}>Delete category</Button>
+      </div>
+    </div>
   );
 }
 
