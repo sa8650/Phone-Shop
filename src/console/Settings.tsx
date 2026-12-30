@@ -7,7 +7,7 @@ import { useToast } from "../lib/toast";
 import { money, dateOnly, dateTime } from "../lib/format";
 import { ImageUploader, Alert, Button, ErrorNote, Field, Input, Loading, Modal, Select, Switch, Textarea, cx } from "../components/ui";
 import { ConsolePage } from "./shell";
-import { BUILT_IN_SITE_NAME, DEFAULT_SITE_SETTINGS, type ShopSettings, type SiteSettings } from "../../shared/settings";
+import { DEFAULT_SITE_SETTINGS, type ShopSettings, type SiteSettings } from "../../shared/settings";
 
 type Tab = "identity" | "appearance" | "navigation" | "seo" | "email" | "general" | "business" | "pricing" | "payments" | "delivery" | "inventory" | "orders" | "afterSales" | "policyNotes" | "zones";
 
@@ -46,10 +46,6 @@ export function SettingsPage() {
 
   const saveSite = async (sections: (keyof SiteSettings)[]) => {
     if (!siteDraft) return;
-    if (sections.includes("identity") && !siteDraft.identity.siteName.trim()) {
-      setError("Enter the shop's name. It appears in the header, the page title and every email.");
-      return;
-    }
     setBusy(true); setError(null);
     try {
       await put("/admin/settings/site", Object.fromEntries(sections.map((section) => [section, siteDraft[section]])));
@@ -79,7 +75,7 @@ export function SettingsPage() {
     }>
       <div className="mb-4 flex flex-wrap gap-1">
         {TABS.map((item) => (
-          <button type="button" key={item.id} className={cx("chip", tab === item.id ? "chip-ink" : "")} onClick={() => setTab(item.id)}>{item.label}</button>
+          <button key={item.id} className={cx("chip", tab === item.id ? "chip-ink" : "")} onClick={() => setTab(item.id)}>{item.label}</button>
         ))}
       </div>
       {error ? <div className="mb-3"><Alert tone="danger" title="Not saved">{error}</Alert></div> : null}
@@ -91,7 +87,7 @@ export function SettingsPage() {
           {tab === "identity" ? (
             <section className="card space-y-3 p-4">
               <h2 className="display text-lg">The shop's name</h2>
-              <Field label="Shop name" htmlFor="id-name" hint="Shown in the header, the browser tab, every email and the installed app." error={!siteDraft.identity.siteName.trim() ? "Enter the shop's name." : undefined}><Input id="id-name" value={siteDraft.identity.siteName} maxLength={80} aria-invalid={!siteDraft.identity.siteName.trim()} onChange={(e) => setSiteDraft({ ...siteDraft, identity: { ...siteDraft.identity, siteName: e.target.value } })} /></Field>
+              <Field label="Shop name" htmlFor="id-name"><Input id="id-name" value={siteDraft.identity.siteName} onChange={(e) => setSiteDraft({ ...siteDraft, identity: { ...siteDraft.identity, siteName: e.target.value } })} /></Field>
               <Field label="Tagline" optional htmlFor="id-tag"><Input id="id-tag" value={siteDraft.identity.tagline} onChange={(e) => setSiteDraft({ ...siteDraft, identity: { ...siteDraft.identity, tagline: e.target.value } })} /></Field>
               <p className="text-xs text-[var(--muted)]">Logos are stored once and reused by the header, invoices and social previews.</p>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -131,19 +127,15 @@ export function SettingsPage() {
                       <div key={index} className="flex gap-1.5">
                         <Input placeholder="Label" value={link.label} onChange={(e) => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, [where]: siteDraft.navigation[where].map((old, i) => i === index ? { ...old, label: e.target.value } : old) } })} />
                         <Input placeholder="/shop" value={link.href} onChange={(e) => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, [where]: siteDraft.navigation[where].map((old, i) => i === index ? { ...old, href: e.target.value } : old) } })} />
-                        <button type="button" className="text-xs text-[var(--danger)]" onClick={() => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, [where]: siteDraft.navigation[where].filter((_, i) => i !== index) } })}>Remove</button>
+                        <button className="text-xs text-[var(--danger)]" onClick={() => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, [where]: siteDraft.navigation[where].filter((_, i) => i !== index) } })}>Remove</button>
                       </div>
                     ))}
                   </div>
                 </div>
               ))}
               <h3 className="display pt-2 text-base">Announcement bar</h3>
-              <p className="text-xs text-[var(--muted)]">
-                {siteDraft.navigation.announcement.enabled && siteDraft.navigation.announcement.text
-                  ? `Showing: “${siteDraft.navigation.announcement.text}”. `
-                  : "Currently off. "}
-                It is edited in one place only, under <Link to="/console/homepage" className="link">Homepage</Link>, so it cannot be changed in two screens at once.
-              </p>
+              <Switch checked={siteDraft.navigation.announcement.enabled} onChange={(checked) => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, announcement: { ...siteDraft.navigation.announcement, enabled: checked } } })} label="Show the announcement bar" />
+              <Field label="Text" htmlFor="nav-ann"><Input id="nav-ann" value={siteDraft.navigation.announcement.text} onChange={(e) => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, announcement: { ...siteDraft.navigation.announcement, text: e.target.value } } })} /></Field>
             </section>
           ) : null}
 
@@ -153,7 +145,7 @@ export function SettingsPage() {
               <Field label="Default title" hint="Leave empty to use the shop name, so renaming the shop also renames the browser tab." htmlFor="seo-title"><Input id="seo-title" value={shippedTitle(siteDraft.seo.defaultTitle)} placeholder={siteDraft.identity.siteName || "Shop name"} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, defaultTitle: e.target.value } })} /></Field>
               <Field label="Default description" htmlFor="seo-desc"><Textarea id="seo-desc" value={siteDraft.seo.defaultDescription} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, defaultDescription: e.target.value } })} rows={3} /></Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Title suffix" optional hint="Defaults to the shop name." htmlFor="seo-suffix"><Input id="seo-suffix" value={siteDraft.seo.titleSuffix === BUILT_IN_SITE_NAME ? "" : siteDraft.seo.titleSuffix} placeholder={siteDraft.identity.siteName || "Shop name"} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, titleSuffix: e.target.value } })} /></Field>
+                <Field label="Title suffix" optional hint="Defaults to the shop name." htmlFor="seo-suffix"><Input id="seo-suffix" value={siteDraft.seo.titleSuffix === "Voltra" ? "" : siteDraft.seo.titleSuffix} placeholder={siteDraft.identity.siteName || "Shop name"} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, titleSuffix: e.target.value } })} /></Field>
                 <Field label="Organization name" optional htmlFor="seo-org"><Input id="seo-org" value={siteDraft.seo.organizationName} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, organizationName: e.target.value } })} /></Field>
                 <Field label="X (Twitter) handle" optional htmlFor="seo-tw"><Input id="seo-tw" value={siteDraft.seo.twitterHandle} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, twitterHandle: e.target.value } })} /></Field>
                 <Field label="Google verification" optional htmlFor="seo-gv"><Input id="seo-gv" value={siteDraft.seo.googleVerification} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, googleVerification: e.target.value } })} /></Field>
@@ -356,7 +348,7 @@ function ZonesEditor({ zones, onChanged }: { zones: ZoneRow[]; onChanged: () => 
       {zones.map((zone) => (
         <div key={zone.id} className="card flex flex-wrap items-center justify-between gap-2 p-3">
           <div><p className="text-sm font-semibold">{zone.name} {zone.is_active ? "" : <span className="text-xs text-[var(--muted)]">· off</span>}</p><p className="text-xs text-[var(--muted)]">{zone.district || "Any district"} · {money(zone.fee_minor)} · {zone.min_days}–{zone.max_days} days{zone.free_over_minor ? ` · free over ${money(zone.free_over_minor)}` : ""}</p></div>
-          <div className="flex gap-2 text-xs"><button type="button" className="link" onClick={() => setEditing(zone)}>Edit</button><button type="button" className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { if (!confirm(`Delete ${zone.name}?`)) return; try { await del(`/admin/zones/${zone.id}`); push("Zone deleted"); onChanged(); } catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); } }}>Delete</button></div>
+          <div className="flex gap-2 text-xs"><button className="link" onClick={() => setEditing(zone)}>Edit</button><button className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { if (!confirm(`Delete ${zone.name}?`)) return; try { await del(`/admin/zones/${zone.id}`); push("Zone deleted"); onChanged(); } catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); } }}>Delete</button></div>
         </div>
       ))}
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing === "new" ? "New delivery zone" : "Edit zone"}>{editing ? <ZoneForm zone={editing === "new" ? null : editing} onDone={() => { setEditing(null); onChanged(); }} /> : null}</Modal>

@@ -55,13 +55,13 @@ export function PaymentMethodsPage() {
                 <p className="mt-0.5 text-[0.7rem] text-[var(--muted)]">Asks for: {method.requirements.length ? method.requirements.map((r) => REQUIREMENTS.find((item) => item.id === r)?.label).join(", ") : "nothing extra"}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <button type="button" className="link" onClick={() => setEditing(method)}>Edit</button>
-                <button type="button" className="text-[var(--muted)] hover:text-[var(--danger)]" disabled={method.hasPayments} title={method.hasPayments ? "Payments already used this method. Deactivate it instead." : "Delete"} onClick={async () => {
+                <button className="link" onClick={() => setEditing(method)}>Edit</button>
+                <button className="text-[var(--muted)] hover:text-[var(--danger)]" disabled={method.hasPayments} title={method.hasPayments ? "Payments already used this method. Deactivate it instead." : "Delete"} onClick={async () => {
                   if (!confirm(`Delete ${method.label}?`)) return;
                   try { await del(`/admin/payment-methods/${method.id}`); push("Payment method deleted"); reload(); }
                   catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); }
                 }}>Delete</button>
-                <Switch checked={method.isActive} ariaLabel={`${method.label} is live`} onChange={async (checked) => {
+                <Switch checked={method.isActive} label="" onChange={async (checked) => {
                   try {
                     await put(`/admin/payment-methods/${method.id}`, { ...method, isActive: checked });
                     push(checked ? "Method is live" : "Method hidden"); reload();

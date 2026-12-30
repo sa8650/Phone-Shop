@@ -7,7 +7,7 @@ import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { money } from "../lib/format";
 import type { Address, CartData, OrderMessage, PublicPaymentMethod, Quote } from "../lib/types";
-import { Alert, Button, ErrorNote, Field, Input, Loading, Price, Select, cx } from "../components/ui";
+import { Alert, Button, Checkbox, ErrorNote, Field, Input, Loading, Price, Select, cx } from "../components/ui";
 import { BannerStrip } from "../components/BannerStrip";
 import { DISTRICTS, areasOf, divisionOf } from "../../shared/locations";
 
@@ -31,8 +31,9 @@ export function CheckoutPage() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sameAsBilling] = useState(true);
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
-  useDocumentTitle(`Checkout | ${site.seo.titleSuffix || site.name}`);
+  useDocumentTitle(`Checkout | ${site.name}`);
 
   const cart = useAsync<CartData>((signal) => get<CartData>("/cart", signal), []);
   const quote = useAsync<Quote>((signal) => get<Quote>(`/checkout/quote?district=${encodeURIComponent(form.district)}&method=${form.deliveryMethod}&coupon=${encodeURIComponent(appliedCoupon)}`, signal), [form.district, form.deliveryMethod, appliedCoupon]);
@@ -161,7 +162,7 @@ export function CheckoutPage() {
           <h1 className="display mt-1 text-3xl sm:text-4xl">Checkout</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">No account needed. Payment is confirmed by our team, and the order moves on only then.</p>
         </div>
-        <span className="chip chip-ok"><Lock size={12} /> Signed in over a private connection</span>
+        <span className="chip chip-ok"><Lock size={12} /> Secure, same-site cookies</span>
       </div>
 
       {quote.data?.banner ? <BannerStrip banner={quote.data.banner} className="mb-5" /> : null}
@@ -291,6 +292,7 @@ export function CheckoutPage() {
           <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2"><span className="mono grid size-6 place-items-center rounded-full bg-[var(--ink)] text-[var(--canvas)]">3</span><h2 className="display text-lg">Order notes</h2></div>
             <Field label="Anything we should know" optional htmlFor="notes"><textarea id="notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} maxLength={500} className="textarea" placeholder="Gift wrap, invoice details, a preferred delivery window" /></Field>
+            <div className="mt-3"><Checkbox checked={sameAsBilling} onChange={() => undefined} label="Billing address is the same as delivery" /></div>
           </section>
         </div>
 
@@ -305,21 +307,21 @@ export function CheckoutPage() {
                     <span className="block truncate text-xs font-semibold">{item.name}</span>
                     <span className="block text-[0.7rem] text-[var(--muted)]">{item.variantName} · ×{item.quantity}</span>
                   </span>
-                  <span className="text-xs font-semibold tabular-nums">{money(item.lineTotal, shop.currency.symbol)}</span>
+                  <span className="text-xs font-semibold tabular-nums">{money(item.lineTotal)}</span>
                 </li>
               ))}
             </ul>
             <dl className="mt-3 space-y-1.5 border-t border-[var(--line)] pt-3 text-sm">
-              <div className="flex justify-between"><dt className="text-[var(--muted)]">Subtotal</dt><dd className="tabular-nums">{money(quote.data?.subtotal ?? 0, shop.currency.symbol)}</dd></div>
-              {quote.data?.discount ? <div className="flex justify-between text-[var(--ok)]"><dt>Coupon {quote.data.coupon?.code}</dt><dd className="tabular-nums">−{money(quote.data.discount, shop.currency.symbol)}</dd></div> : null}
-              {quote.data?.tax ? <div className="flex justify-between"><dt className="text-[var(--muted)]">{shop.tax.label}</dt><dd className="tabular-nums">{money(quote.data.tax, shop.currency.symbol)}</dd></div> : null}
-              <div className="flex justify-between"><dt className="text-[var(--muted)]">Delivery</dt><dd className="tabular-nums">{form.deliveryMethod === "pickup" ? "Pickup" : quote.data?.deliveryFee ? money(quote.data.deliveryFee, shop.currency.symbol) : form.district ? "Free" : "Choose a district"}</dd></div>
+              <div className="flex justify-between"><dt className="text-[var(--muted)]">Subtotal</dt><dd className="tabular-nums">{money(quote.data?.subtotal ?? 0)}</dd></div>
+              {quote.data?.discount ? <div className="flex justify-between text-[var(--ok)]"><dt>Coupon {quote.data.coupon?.code}</dt><dd className="tabular-nums">−{money(quote.data.discount)}</dd></div> : null}
+              {quote.data?.tax ? <div className="flex justify-between"><dt className="text-[var(--muted)]">{shop.tax.label}</dt><dd className="tabular-nums">{money(quote.data.tax)}</dd></div> : null}
+              <div className="flex justify-between"><dt className="text-[var(--muted)]">Delivery</dt><dd className="tabular-nums">{form.deliveryMethod === "pickup" ? "Pickup" : quote.data?.deliveryFee ? money(quote.data.deliveryFee) : form.district ? "Free" : "Choose a district"}</dd></div>
             </dl>
             <div className="mt-3 flex items-center justify-between border-t border-[var(--ink)] pt-3">
               <span className="font-semibold">Total</span>
               <Price minor={total} symbol={shop.currency.symbol} className="text-lg" />
             </div>
-            {quote.data?.advance ? <p className="mt-1 text-right text-xs text-[var(--warn)]">Pay now: {money(quote.data.advance, shop.currency.symbol)} · rest on delivery</p> : null}
+            {quote.data?.advance ? <p className="mt-1 text-right text-xs text-[var(--warn)]">Pay now: {money(quote.data.advance)} · rest on delivery</p> : null}
 
             <div className="mt-3 flex gap-2">
               <input value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} placeholder="Coupon code" aria-label="Coupon code" className="input" />
@@ -330,7 +332,7 @@ export function CheckoutPage() {
 
             <ErrorNote error={error ? new ApiError(422, "CHECK", error) : null} />
             <Button type="submit" size="lg" className="mt-3 w-full" loading={busy} disabled={!quote.data || quote.data.issues.length > 0 || methods.length === 0}>
-              Place order · {money(total, shop.currency.symbol)}
+              Place order · {money(total)}
             </Button>
             <p className="mt-2 text-center text-[0.68rem] text-[var(--muted)]">Placing the order does not take any money. {form.paymentMethod === "cod" ? "You pay the courier." : "Our team verifies the transfer first."}</p>
             <p className="mt-1 text-center text-[0.68rem] text-[var(--muted)]">By ordering you accept the <Link to="/terms" className="link">terms</Link> and <Link to="/returns" className="link">return policy</Link>.</p>

@@ -51,7 +51,7 @@ interaction.post("/newsletter", async (c) => {
      ON CONFLICT (email) DO UPDATE SET status = 'subscribed', updated_at = excluded.updated_at`,
     newId("nws"), input.email, now, now,
   );
-  return c.json({ ok: true, message: "You are on the list. Ask us any time and we will take you off." });
+  return c.json({ ok: true, message: "You are on the list. You can unsubscribe at any time." });
 });
 
 interaction.get("/reviews/latest", async (c) => {

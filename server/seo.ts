@@ -1,5 +1,5 @@
 import { CONDITION_LABEL, MAIN_CATEGORIES, formatMoney, type Condition } from "../shared/domain";
-import { DEFAULT_SETTINGS, resolvedSeoTitle, resolvedSiteName, resolvedTitleSuffix, type AllSettings } from "../shared/settings";
+import { DEFAULT_SETTINGS, resolvedSeoTitle, resolvedTitleSuffix, type AllSettings } from "../shared/settings";
 import { isProduction, siteOrigin, type Ctx } from "./env";
 import { getSettings } from "./lib/settings";
 import { publicSiteSettings } from "./services/presentation";
@@ -38,19 +38,18 @@ const crumbs = (origin: string, items: [string, string][]) => ({
 async function describe(c: Ctx, path: string, s: AllSettings, origin: string): Promise<Meta> {
   const { db } = c.var;
   const site = s.site;
-  const siteName = resolvedSiteName(site);
   const base = { path, index: true, status: 200 as const, jsonLd: [] as Record<string, unknown>[] };
   const missing: Meta = { ...base, title: "Page not found", description: site.seo.defaultDescription, index: false, status: 404 };
   const shopAddress = [s.shop.business.address].filter(Boolean).join(", ");
 
   if (path === "/") {
     return {
-      ...base, title: resolvedSeoTitle(site) || `${siteName} · ${site.identity.tagline}`,
+      ...base, title: resolvedSeoTitle(site) || `${site.identity.siteName} · ${site.identity.tagline}`,
       description: site.seo.defaultDescription, image: site.identity.socialImageAssetId ? `/api/media/asset/${site.identity.socialImageAssetId}` : null,
       jsonLd: [
-        { "@context": "https://schema.org", "@type": "WebSite", name: siteName, url: `${origin}/`, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${origin}/search?q={search_term_string}` }, "query-input": "required name=search_term_string" } },
+        { "@context": "https://schema.org", "@type": "WebSite", name: site.identity.siteName, url: `${origin}/`, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${origin}/search?q={search_term_string}` }, "query-input": "required name=search_term_string" } },
         {
-          "@context": "https://schema.org", "@type": "Store", name: s.shop.business.legalName || siteName, url: `${origin}/`,
+          "@context": "https://schema.org", "@type": "Store", name: s.shop.business.legalName || site.identity.siteName, url: `${origin}/`,
           ...(s.shop.business.phone ? { telephone: s.shop.business.phone } : {}), ...(shopAddress ? { address: { "@type": "PostalAddress", streetAddress: shopAddress, addressCountry: "BD" } } : {}),
           ...(s.shop.business.supportEmail ? { email: s.shop.business.supportEmail } : {}),
           ...(s.shop.business.openingHours ? { openingHours: s.shop.business.openingHours } : {}),
@@ -59,7 +58,7 @@ async function describe(c: Ctx, path: string, s: AllSettings, origin: string): P
     };
   }
 
-  if (PRIVATE.test(path)) return { ...base, title: siteName, description: site.seo.defaultDescription, index: false };
+  if (PRIVATE.test(path)) return { ...base, title: site.identity.siteName, description: site.seo.defaultDescription, index: false };
 
   if (path === "/shop") return { ...base, title: "Shop all products", description: "Every phone, laptop, gadget and accessory in the shop, new or certified pre-owned.", jsonLd: [crumbs(origin, [["Home", "/"], ["Shop", "/shop"]])] };
 
@@ -119,7 +118,7 @@ async function describe(c: Ctx, path: string, s: AllSettings, origin: string): P
     );
     if (!p) return missing;
     const image = p.image_key ? `/media/${p.image_key}` : null;
-    const description = clip(p.seo_description || p.summary || p.description || `${p.name} from ${resolvedSiteName(s.site)}.`, 160);
+    const description = clip(p.seo_description || p.summary || p.description || `${p.name} from ${s.site.identity.siteName}.`, 160);
     const schemaCondition = p.condition === "new" ? "NewCondition" : "UsedCondition";
     const availability = (p.stock ?? 0) > 0 ? "InStock" : "OutOfStock";
     const offer = {
@@ -129,7 +128,7 @@ async function describe(c: Ctx, path: string, s: AllSettings, origin: string): P
       availability: `https://schema.org/${availability}`,
       itemCondition: `https://schema.org/${schemaCondition}`,
       url: origin + path,
-      seller: { "@type": "Organization", name: s.shop.business.legalName || resolvedSiteName(s.site) },
+      seller: { "@type": "Organization", name: s.shop.business.legalName || s.site.identity.siteName },
       ...(p.sku ? { sku: p.sku } : {}),
     };
     return {
@@ -174,7 +173,6 @@ function boot(m: Meta, s: AllSettings): string {
 
 function head(m: Meta, s: AllSettings, origin: string): string {
   const site = s.site;
-  const siteName = resolvedSiteName(site);
   const title = m.path === "/" ? m.title : `${m.title} | ${resolvedTitleSuffix(site)}`;
   const canonical = origin + m.path;
   const image = m.image ? (m.image.startsWith("/") ? origin + m.image : m.image) : site.identity.socialImageAssetId ? `${origin}/api/media/asset/${site.identity.socialImageAssetId}` : `${origin}/icons/social.png`;
@@ -189,9 +187,9 @@ function head(m: Meta, s: AllSettings, origin: string): string {
     `<link rel="icon" href="${esc(favicon)}" sizes="any">`,
     `<link rel="apple-touch-icon" href="${esc(appleIcon)}">`,
     `<meta name="theme-color" content="${esc(appearance.paperColor)}">`,
-    `<meta name="application-name" content="${esc(siteName)}">`,
+    `<meta name="application-name" content="${esc(site.identity.siteName)}">`,
     ...(site.seo.googleVerification ? [`<meta name="google-site-verification" content="${esc(site.seo.googleVerification)}">`] : []),
-    ...Object.entries({ "og:site_name": siteName, "og:title": title, "og:description": m.description, "og:type": m.type ?? "website", "og:url": canonical, "og:image": image, "og:locale": "en_BD" }).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`),
+    ...Object.entries({ "og:site_name": site.identity.siteName, "og:title": title, "og:description": m.description, "og:type": m.type ?? "website", "og:url": canonical, "og:image": image, "og:locale": "en_BD" }).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`),
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${esc(title)}">`,
     `<meta name="twitter:description" content="${esc(m.description)}">`,
@@ -231,10 +229,9 @@ export async function renderPage(c: Ctx): Promise<Response> {
 
   // Maintenance mode hides the shop from everyone except staff, who still reach the console.
   if (settings.site.general.maintenanceMode && !PRIVATE.test(path) && !c.var.user?.permissions?.length) {
-    const siteName = resolvedSiteName(settings.site);
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(siteName)} · Maintenance</title>
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(settings.site.identity.siteName)} · Maintenance</title>
 <style>body{margin:0;min-height:100dvh;display:grid;place-content:center;padding:2rem;background:${esc(settings.site.appearance.paperColor)};color:${esc(settings.site.appearance.inkColor)};font:16px/1.6 system-ui,sans-serif}main{max-width:34rem}h1{font-size:1.6rem;margin:0 0 .5rem}small{color:#666}</style></head>
-<body><main><h1>${esc(siteName)}</h1><p>${esc(settings.site.general.maintenanceMessage)}</p><small>${esc(settings.shop.business.phone || "")}</small></main></body></html>`;
+<body><main><h1>${esc(settings.site.identity.siteName)}</h1><p>${esc(settings.site.general.maintenanceMessage)}</p><small>${esc(settings.shop.business.phone || "")}</small></main></body></html>`;
     return new Response(html, { status: 503, headers: { ...shellHeaders(c), "retry-after": "600" } });
   }
 

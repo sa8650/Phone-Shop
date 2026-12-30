@@ -97,7 +97,7 @@ function MobileMenu({ open, onClose, site, signedIn }: { open: boolean; onClose:
       <div className="flex min-h-dvh flex-col p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-3">
           <Mark logo={site.logo} name={site.name} />
-          <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)]"><X size={20} /></button>
+          <button onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)]"><X size={20} /></button>
         </div>
         <nav className="mt-8 grid gap-1">
           <Link to="/shop" onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">All products</Link>
@@ -130,18 +130,16 @@ export function Header() {
   const announcement = site.navigation.announcement;
   return (
     <header className="no-print sticky top-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_92%,transparent)] backdrop-blur-md">
-      {announcement.enabled && announcement.text ? (() => {
-        const className = "block text-center text-[0.78rem] font-semibold tracking-wide";
-        const style = { background: announcement.tone === "brand" ? "var(--brand)" : announcement.tone === "accent" ? "var(--accent)" : "var(--ink)", color: announcement.tone === "accent" ? "var(--ink)" : "var(--canvas)" };
-        const body = <span className="wrap block py-2">{announcement.text}</span>;
-        return /^https?:\/\//i.test(announcement.link)
-          ? <a href={announcement.link} className={className} style={style} target="_blank" rel="noopener noreferrer">{body}</a>
-          : <Link to={announcement.link || "/shop"} className={className} style={style}>{body}</Link>;
-      })() : null}
+      {announcement.enabled && announcement.text ? (
+        <Link to={announcement.link || "/shop"} className="block text-center text-[0.78rem] font-semibold tracking-wide"
+          style={{ background: announcement.tone === "brand" ? "var(--brand)" : announcement.tone === "accent" ? "var(--accent)" : "var(--ink)", color: announcement.tone === "accent" ? "var(--ink)" : "var(--canvas)" }}>
+          <span className="wrap block py-2">{announcement.text}</span>
+        </Link>
+      ) : null}
       <div className="wrap">
         <div className={cx("flex items-center gap-2 py-3 sm:gap-3 sm:py-3.5", site.headerLayout === "centered" ? "md:justify-center" : "justify-between")}>
           <div className="flex min-w-0 items-center gap-2">
-            <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" className="rounded p-1.5 lg:hidden"><Menu size={22} /></button>
+            <button onClick={() => setMenu(true)} aria-label="Open menu" className="rounded p-1.5 lg:hidden"><Menu size={22} /></button>
             <Link to="/" aria-label={`${site.name} home`} className="min-w-0"><Mark logo={site.logo} name={site.name} /></Link>
           </div>
           {site.headerLayout === "centered" ? (
@@ -152,7 +150,7 @@ export function Header() {
             </nav>
           ) : null}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
-            <button type="button" onClick={() => setSearch(true)} className="inline-flex size-9 items-center justify-center gap-1.5 rounded-full border border-[var(--line-strong)] text-xs font-semibold text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)] md:w-auto md:px-3 md:py-1.5" aria-label="Search">
+            <button onClick={() => setSearch(true)} className="inline-flex size-9 items-center justify-center gap-1.5 rounded-full border border-[var(--line-strong)] text-xs font-semibold text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)] md:w-auto md:px-3 md:py-1.5" aria-label="Search">
               <Search size={15} /><span className="hidden md:inline">Search</span>
             </button>
             <div className="hidden sm:block"><ThemeMenu /></div>
@@ -197,7 +195,7 @@ export function Footer() {
         <div>
           <div className={dark ? "text-[var(--inverse-fg)]" : ""}><Mark logo={site.logo} name={site.name} /></div>
           <p className={cx("mt-4 max-w-xs text-sm", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_70%,transparent)]" : "text-[var(--muted)]")}>{site.tagline}</p>
-          <p className={cx("mono mt-6", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>One shop, one seller you can reach</p>
+          <p className={cx("mono mt-6", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>One shop, one accountable seller</p>
         </div>
         <nav aria-label="Shop">
           <p className={cx("mono", dark ? "text-[color-mix(in_srgb,var(--inverse-fg)_55%,transparent)]" : "text-[var(--muted)]")}>Shop</p>
@@ -234,7 +232,7 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-4">
             <Link to="/privacy" className="hover:underline">Privacy</Link>
             <Link to="/terms" className="hover:underline">Terms</Link>
-            <span className="mono">Advance payments checked by a person</span>
+            <span className="mono">Payments verified by hand</span>
           </div>
         </div>
       </div>

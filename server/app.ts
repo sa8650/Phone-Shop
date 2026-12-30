@@ -7,7 +7,7 @@ import { AppError } from "./lib/errors";
 import { servePublicMedia } from "./lib/media";
 import { csrfGuard, loadUser, requireStaff } from "./lib/session";
 import { getSettings } from "./lib/settings";
-import { DEFAULT_SETTINGS, resolvedSiteName } from "../shared/settings";
+import { DEFAULT_SETTINGS } from "../shared/settings";
 import { account, reviews, wishlist } from "./routes/account";
 import { accountAuth, auth, sessionPayload, setupStatus } from "./routes/auth";
 import { cart, checkout } from "./routes/checkout";
@@ -101,12 +101,11 @@ app.get("/manifest.webmanifest", async (c) => {
   let settings = DEFAULT_SETTINGS;
   try { await prepare(c); settings = await getSettings(c.var.db); } catch { /* fall back to the shipped defaults */ }
   const site = settings.site;
-  const siteName = resolvedSiteName(site);
   const appIcon = site.identity.appIconAssetId ? `/api/media/asset/${site.identity.appIconAssetId}` : "";
   const manifest = {
     id: "/",
-    name: siteName,
-    short_name: siteName.slice(0, 12),
+    name: site.identity.siteName,
+    short_name: site.identity.siteName.slice(0, 12),
     description: site.seo.defaultDescription,
     start_url: "/",
     scope: "/",

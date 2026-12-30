@@ -1,7 +1,7 @@
 import { listPaymentMethods, toPublicMethod } from "./payments";
 import type { Ctx } from "../env";
 import { getSettings } from "../lib/settings";
-import { resolvedSeoTitle, resolvedSiteName, resolvedTitleSuffix, type SiteSettings } from "../../shared/settings";
+import { resolvedSeoTitle, type SiteSettings } from "../../shared/settings";
 import { findCart } from "./cart";
 
 /**
@@ -56,7 +56,7 @@ export async function publicSettings(c: Ctx) {
 export function publicSiteSettings(site: SiteSettings) {
   const media = (id: string): string | null => (id ? `/api/media/asset/${id}` : null);
   return {
-    name: resolvedSiteName(site),
+    name: site.identity.siteName,
     tagline: site.identity.tagline,
     logo: media(site.identity.logoAssetId),
     favicon: media(site.identity.faviconAssetId),
@@ -66,7 +66,7 @@ export function publicSiteSettings(site: SiteSettings) {
     footerTone: site.appearance.footerTone,
     showConditionBadges: site.appearance.showConditionBadges,
     navigation: site.navigation,
-    seo: { defaultTitle: resolvedSeoTitle(site), defaultDescription: site.seo.defaultDescription, allowIndexing: site.seo.allowIndexing, titleSuffix: resolvedTitleSuffix(site) },
+    seo: { defaultTitle: resolvedSeoTitle(site), defaultDescription: site.seo.defaultDescription, allowIndexing: site.seo.allowIndexing },
     general: { maintenanceMode: site.general.maintenanceMode, maintenanceMessage: site.general.maintenanceMessage, signupEnabled: site.general.signupEnabled, emailVerificationRequired: site.general.emailVerificationRequired },
   };
 }

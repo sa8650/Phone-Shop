@@ -33,12 +33,12 @@ export function CustomersPage() {
               <tbody>
                 {data.items.map((customer) => (
                   <tr key={customer.id}>
-                    <td><button type="button" className="text-left text-sm font-semibold hover:text-[var(--brand)]" onClick={() => setSelected(customer.id)}>{customer.full_name}</button><p className="text-[0.7rem] text-[var(--muted)]">{customer.email} {customer.phone ? `· ${customer.phone}` : ""}</p></td>
+                    <td><button className="text-left text-sm font-semibold hover:text-[var(--brand)]" onClick={() => setSelected(customer.id)}>{customer.full_name}</button><p className="text-[0.7rem] text-[var(--muted)]">{customer.email} {customer.phone ? `· ${customer.phone}` : ""}</p></td>
                     <td><Pill value={customer.email_verified_at ? customer.status : "unverified"} /></td>
                     <td className="text-sm tabular-nums">{customer.orders}</td>
                     <td className="text-sm tabular-nums">{money(customer.spent)}</td>
                     <td className="text-xs">{dateOnly(customer.created_at)}</td>
-                    <td><button type="button" className="text-xs link" onClick={() => setSelected(customer.id)}>Open</button></td>
+                    <td><button className="text-xs link" onClick={() => setSelected(customer.id)}>Open</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -99,7 +99,7 @@ function CustomerDetail({ id }: { id: string }) {
           <section className="rounded border border-[var(--line)] p-3">
             <p className="text-sm font-semibold">Account status</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {["active", "suspended", "closed"].map((next) => <button type="button" key={next} className={cx("chip", (status ?? data.customer.status) === next ? "chip-ink" : "")} onClick={() => setStatus(next)}>{next}</button>)}
+              {["active", "suspended", "closed"].map((next) => <button key={next} className={cx("chip", (status ?? data.customer.status) === next ? "chip-ink" : "")} onClick={() => setStatus(next)}>{next}</button>)}
             </div>
             {(status ?? data.customer.status) !== "active" ? <div className="mt-2"><Field label="Reason, shown to staff only" optional htmlFor="cust-reason"><Textarea id="cust-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field></div> : null}
             {status && status !== data.customer.status ? <Button size="sm" className="mt-2" loading={busy} onClick={async () => {

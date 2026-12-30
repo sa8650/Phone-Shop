@@ -25,7 +25,7 @@ export function ProductPage() {
   const [busy, setBusy] = useState<"cart" | "buy" | null>(null);
 
   const product = data?.product;
-  useDocumentTitle(product ? `${product.seoTitle || product.name} | ${site.seo.titleSuffix || site.name}` : `Product | ${site.seo.titleSuffix || site.name}`, product?.seoDescription || product?.summary);
+  useDocumentTitle(product ? `${product.seoTitle || product.name} | ${site.name}` : `Product | ${site.name}`, product?.seoDescription || product?.summary);
 
   useEffect(() => {
     if (!product) return;
@@ -92,7 +92,7 @@ export function ProductPage() {
           {product.images.length > 1 ? (
             <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">
               {product.images.map((photo, index) => (
-                <button type="button" key={photo.id} onClick={() => setImage(index)} aria-label={`Photo ${index + 1}`} aria-current={image === index}
+                <button key={photo.id} onClick={() => setImage(index)} aria-label={`Photo ${index + 1}`} aria-current={image === index}
                   className={cx("size-14 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.45)] border bg-[var(--card)] p-1 sm:size-16", image === index ? "border-[var(--ink)]" : "border-[var(--line)]")}>
                   <img src={photo.url} alt="" className="size-full object-contain" />
                 </button>
@@ -165,7 +165,7 @@ export function ProductPage() {
                 {saved ? <Check size={14} /> : null}{saved ? "Saved to wishlist" : "Save for later"}
               </button>
               <Link to={`/compare?add=${product.slug}`} className="inline-flex items-center gap-1.5 font-semibold hover:text-[var(--brand)]"><Copy size={13} /> Compare</Link>
-              {shop.payments.codEnabled ? <span className="text-[var(--muted)]">Pay the courier when the parcel arrives</span> : null}
+              <span className="text-[var(--muted)]">Cash on delivery available</span>
             </div>
           </div>
 
@@ -173,7 +173,7 @@ export function ProductPage() {
             <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><ShieldCheck size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{warranty}</p><p className="text-[0.7rem] text-[var(--muted)]">Claims are handled by this shop, not a call centre.</p></div></div>
             <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><Truck size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">Delivery {shop.delivery.estimate.minDays}–{shop.delivery.estimate.maxDays} days</p><p className="text-[0.7rem] text-[var(--muted)]">Fee shown at checkout for your district.</p></div></div>
             <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><RefreshCcw size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{shop.afterSales.returnWindowDays}-day returns</p><p className="text-[0.7rem] text-[var(--muted)]">Unused, with the box and accessories.</p></div></div>
-            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><Box size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{product.accessoriesIncluded || (product.hasOriginalBox ? "Original box included" : "Box contents")}</p><p className="text-[0.7rem] text-[var(--muted)]">{product.hasOriginalBox ? "The original packing comes with it." : "Ask us for the exact box contents."}</p></div></div>
+            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><Box size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{product.accessoriesIncluded || (product.hasOriginalBox ? "Original box included" : "What is in the box is listed")}</p><p className="text-[0.7rem] text-[var(--muted)]">{product.hasOriginalBox ? "Original box included." : "Ask us for the exact box contents."}</p></div></div>
           </div>
 
           {product.condition === "used" ? (

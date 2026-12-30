@@ -2,11 +2,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../../env";
 import { newId } from "../../lib/crypto";
-import { AppError, badRequest, conflict, notFound } from "../../lib/errors";
+import { badRequest, conflict, notFound } from "../../lib/errors";
 import { assertAssets, deleteUnusedAssets } from "../../lib/media";
 import { auditStmt } from "../../lib/notify";
 import { requirePermission } from "../../lib/session";
-import { getSettings, saveSettings } from "../../lib/settings";
+import { getSettings } from "../../lib/settings";
 import { minor, readBody, text } from "../../lib/validate";
 
 export const adminMarketing = new Hono<AppEnv>();
@@ -258,18 +258,14 @@ adminMarketing.put("/homepage", async (c) => {
 
 /** The announcement bar lives in Site Settings, but it is edited next to the homepage it appears on. */
 adminMarketing.put("/homepage/announcement", async (c) => {
-  const user = requirePermission(c, "homepage.manage");
+  requirePermission(c, "homepage.manage");
   const input = await readBody(c, z.object({
     enabled: z.boolean().optional().default(false),
     text: z.string().trim().max(160).optional().default(""),
     link: z.string().trim().max(300).optional().default("").refine((value) => !value || (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value), "Use a path that starts with / or a full http(s) address."),
     tone: z.enum(["ink", "brand", "accent"]).optional().default("ink"),
   }));
-  // A bar switched on with no words would be invisible, which is not what anyone meant to publish.
-  if (input.enabled && !input.text) {
-    throw new AppError(422, "VALIDATION", "Add the announcement text, or switch the bar off.", { fields: { text: "Write the one line shoppers will see." } });
-  }
-  await saveSettings(c.var.db, "site", { navigation: { announcement: input } }, user.id);
-  await c.var.db.batch([auditStmt(c, "homepage.announcement", "settings", "site", input.enabled ? "Announcement bar updated" : "Announcement bar switched off", { enabled: input.enabled, tone: input.tone })]);
+  const { saveSettings } = await import("../../lib/settings");
+  await saveSettings(c.var.db, "site", { navigation: { announcement: input } }, c.var.user!.id);
   return c.json({ ok: true });
 });

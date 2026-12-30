@@ -24,7 +24,7 @@ export function PagesPage() {
             <li key={page.slug} className="card p-3">
               <div className="flex items-start justify-between gap-2"><div><p className="text-sm font-semibold">{page.title}</p><p className="mono text-[0.65rem] text-[var(--muted)]">/{page.slug}</p></div><Pill value={page.is_published ? "published" : "hidden"} /></div>
               <p className="mt-1 text-[0.7rem] text-[var(--muted)]">Updated {dateOnly(page.updated_at)} · {page.body.length} characters</p>
-              <div className="mt-2 flex gap-2 text-xs"><button type="button" className="link" onClick={() => setEditing(page)}>Edit</button><Link to={`/${page.slug}`} className="text-[var(--muted)] hover:text-[var(--ink)]">View</Link></div>
+              <div className="mt-2 flex gap-2 text-xs"><button className="link" onClick={() => setEditing(page)}>Edit</button><Link to={`/${page.slug}`} className="text-[var(--muted)] hover:text-[var(--ink)]">View</Link></div>
             </li>
           ))}
         </ul>
@@ -82,7 +82,7 @@ export function FaqsPage() {
                   <li key={faq.id} className="p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div><p className="text-sm font-semibold">{faq.question}</p><p className="mt-0.5 text-xs text-[var(--muted)]">{faq.answer}</p></div>
-                      <div className="flex shrink-0 items-center gap-2 text-xs"><Pill value={faq.is_published ? "live" : "hidden"} /><button type="button" className="link" onClick={() => setEditing(faq)}>Edit</button><button type="button" className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { if (!confirm("Delete this question?")) return; try { await del(`/admin/faqs/${faq.id}`); push("Question deleted"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); } }}>Delete</button></div>
+                      <div className="flex shrink-0 items-center gap-2 text-xs"><Pill value={faq.is_published ? "live" : "hidden"} /><button className="link" onClick={() => setEditing(faq)}>Edit</button><button className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { if (!confirm("Delete this question?")) return; try { await del(`/admin/faqs/${faq.id}`); push("Question deleted"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); } }}>Delete</button></div>
                     </div>
                   </li>
                 ))}
@@ -148,9 +148,9 @@ export function MessagesPage() {
               <p className="mt-1 whitespace-pre-line text-sm">{message.message}</p>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
                 <span className="text-[var(--muted)]">{dateTime(message.created_at)}</span>
-                <button type="button" className="link" onClick={() => setReplyTo(message)}>Reply by email</button>
-                {message.status !== "closed" ? <button type="button" className="text-[var(--muted)] hover:text-[var(--ink)]" onClick={async () => { try { await post(`/admin/messages/${message.id}/status`, { status: "closed", note: "" }); push("Marked closed"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not update it.", "error"); } }}>Mark closed</button> : null}
-                {message.status !== "open" && message.status !== "closed" ? <button type="button" className="text-[var(--muted)] hover:text-[var(--ink)]" onClick={async () => { try { await post(`/admin/messages/${message.id}/status`, { status: "open", note: "" }); push("Marked open"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not update it.", "error"); } }}>Mark open</button> : null}
+                <button className="link" onClick={() => setReplyTo(message)}>Reply by email</button>
+                {message.status !== "closed" ? <button className="text-[var(--muted)] hover:text-[var(--ink)]" onClick={async () => { try { await post(`/admin/messages/${message.id}/status`, { status: "closed", note: "" }); push("Marked closed"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not update it.", "error"); } }}>Mark closed</button> : null}
+                {message.status !== "open" && message.status !== "closed" ? <button className="text-[var(--muted)] hover:text-[var(--ink)]" onClick={async () => { try { await post(`/admin/messages/${message.id}/status`, { status: "open", note: "" }); push("Marked open"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not update it.", "error"); } }}>Mark open</button> : null}
               </div>
             </li>
           ))}
@@ -199,7 +199,7 @@ export function NewsletterPage() {
   };
   return (
     <ConsolePage title="Newsletter" intro="People who asked to hear from the shop. Export is a real file, and removing a subscriber is permanent." actions={
-      <div className="flex gap-1">{["all", "subscribed", "unsubscribed"].map((id) => <button type="button" key={id} className={cx("chip", filter === id ? "chip-ink" : "")} onClick={() => setFilter(id)}>{id}</button>)}
+      <div className="flex gap-1">{["all", "subscribed", "unsubscribed"].map((id) => <button key={id} className={cx("chip", filter === id ? "chip-ink" : "")} onClick={() => setFilter(id)}>{id}</button>)}
         <Button size="sm" variant="ghost" onClick={exportCsv} disabled={!rows.length}>Export CSV</Button></div>
     }>
       <ErrorNote error={error} />
@@ -211,7 +211,7 @@ export function NewsletterPage() {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="text-sm">{row.email}</td><td><Pill value={row.status} /></td><td className="text-xs">{row.source || "—"}</td><td className="text-xs">{dateOnly(row.created_at)}</td>
-                  <td><button type="button" className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { if (!confirm(`Remove ${row.email}?`)) return; try { await del(`/admin/newsletter/${row.id}`); push("Subscriber removed"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not remove it.", "error"); } }}>Remove</button></td>
+                  <td><button className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => { if (!confirm(`Remove ${row.email}?`)) return; try { await del(`/admin/newsletter/${row.id}`); push("Subscriber removed"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not remove it.", "error"); } }}>Remove</button></td>
                 </tr>
               ))}
             </tbody>

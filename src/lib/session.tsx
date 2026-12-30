@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { get, setCsrf } from "./api";
 import type { SessionData } from "./types";
-import { applyBrandToDocument, overlay, readBootBrand, readCachedBrand, rememberBrand, withSiteName } from "./branding";
+import { applyBrandToDocument, overlay, readBootBrand, readCachedBrand, rememberBrand } from "./branding";
 
 interface SessionContextValue {
   session: SessionData | null;
@@ -83,14 +83,14 @@ const BOOT = (() => {
 })();
 
 /** The shipped defaults. They are used only when the administrator has configured nothing. */
-const FALLBACK_SITE: SessionData["site"] = withSiteName(overlay({
+const FALLBACK_SITE: SessionData["site"] = overlay({
   name: "Voltra", tagline: "Phones, laptops and gadgets, new and certified pre-owned", logo: null, favicon: null, appIcon: null,
   colors: { brand: "#1f3cff", accent: "#c9f24d", ink: "#0d1014", paper: "#f7f7f4", radius: 14 },
   headerLayout: "split", footerTone: "dark", showConditionBadges: true,
   navigation: { header: [], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink" } },
-  seo: { defaultTitle: "", defaultDescription: "", allowIndexing: true, titleSuffix: "" },
+  seo: { defaultTitle: "Voltra", defaultDescription: "", allowIndexing: true },
   general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true, emailVerificationRequired: true },
-} as SessionData["site"], BOOT.site));
+} as SessionData["site"], BOOT.site);
 
 const FALLBACK_SHOP: SessionData["shop"] = {
   legalName: "", address: "", phone: "", supportEmail: "", openingHours: "", serviceHours: "",

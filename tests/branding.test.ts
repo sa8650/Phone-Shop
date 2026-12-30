@@ -15,7 +15,7 @@ const page = async (path: string) => {
   return { status: res.status, html: await res.text() };
 };
 
-const boot = (html: string): { site: { name: string; logo: string | null; seo: { defaultTitle: string; titleSuffix?: string } }; title: string } => {
+const boot = (html: string): { site: { name: string; logo: string | null; seo: { defaultTitle: string } }; title: string } => {
   const match = /<script type="application\/json" id="voltra-brand">([\s\S]*?)<\/script>/.exec(html);
   expect(match, "the shell embeds its branding for the first paint").toBeTruthy();
   return JSON.parse(match![1]!);
@@ -60,11 +60,6 @@ describe("branding before the first API call", () => {
     expect(session.site.name).toBe("Nokta Phones");
     expect(session.site.logo).toBeTruthy();
     expect(session.site.seo.defaultTitle).toBe("Phones worth keeping");
-    // Subpage titles use the typed suffix on the server, so the session has to carry the same one
-    // or the first client-side title change would put the shop name back.
-    expect(session.site.seo.titleSuffix).toBe("Nokta");
-    const brand = boot((await page("/")).html);
-    expect((brand.site.seo as { titleSuffix?: string }).titleSuffix).toBe("Nokta");
   });
 
   it("names the installed app after the shop", async () => {

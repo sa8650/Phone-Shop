@@ -32,7 +32,7 @@ export function ProductsPage() {
     <ConsolePage title="Products" intro="Every listing, draft and archived page on the shelf." actions={canManage ? <Link to="/console/products/new" className="btn btn-primary btn-sm"><PackagePlus size={14} /> New product</Link> : null}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex gap-1">{[["all", "All"], ["published", "Published"], ["draft", "Drafts"], ["archived", "Archived"]].map(([id, label]) => (
-          <button type="button" key={id} className={cx("chip", status === id ? "chip-ink" : "")} onClick={() => setParams({ ...(category ? { category } : {}), ...(stock ? { stock } : {}), ...(id !== "all" ? { status: id } : {}) })}>{label}</button>
+          <button key={id} className={cx("chip", status === id ? "chip-ink" : "")} onClick={() => setParams({ ...(category ? { category } : {}), ...(stock ? { stock } : {}), ...(id !== "all" ? { status: id } : {}) })}>{label}</button>
         ))}</div>
         <div className="ml-auto flex flex-wrap gap-2">
           <Select value={category} onChange={(e) => setParams({ ...(status !== "all" ? { status } : {}), ...(stock ? { stock } : {}), ...(e.target.value ? { category: e.target.value } : {}) })} className="w-auto">
@@ -67,7 +67,7 @@ export function ProductsPage() {
                     <td>
                       <div className="flex items-center gap-1.5">
                         <Link to={`/console/products/${product.id}`} className="text-xs font-semibold link">Edit</Link>
-                        {canManage ? <button type="button" className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+                        {canManage ? <button className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                           if (!confirm(`Delete ${product.name}? Products on past orders are archived instead.`)) return;
                           try { const result = await del<{ archived: boolean; message?: string }>(`/admin/products/${product.id}`); push(result.archived ? result.message ?? "Archived" : "Product deleted"); navigate(0); }
                           catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); }
@@ -242,7 +242,7 @@ export function ProductEditorPage() {
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       <Switch checked={variant.isActive} onChange={(checked) => setVariants(variants.map((v, i) => i === index ? { ...v, isActive: checked } : v))} label="Available for sale" />
-                      {variants.length > 1 ? <button type="button" className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={() => setVariants(variants.filter((_, i) => i !== index))}>Remove variant</button> : null}
+                      {variants.length > 1 ? <button className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={() => setVariants(variants.filter((_, i) => i !== index))}>Remove variant</button> : null}
                     </div>
                   </div>
                 ))}
@@ -314,7 +314,7 @@ export function InventoryPage() {
   return (
     <ConsolePage title="Inventory" intro="Stock is adjusted with a reason, so the movement log always explains the number." actions={
       <div className="flex gap-1">{([["all", "All"], ["low", `Low (${data?.counts.low ?? 0})`], ["out", `Out (${data?.counts.out ?? 0})`]] as [string, string][]).map(([id, label]) => (
-        <button type="button" key={id} className={cx("chip", filter === id ? "chip-ink" : "")} onClick={() => setFilter(id)}>{label}</button>
+        <button key={id} className={cx("chip", filter === id ? "chip-ink" : "")} onClick={() => setFilter(id)}>{label}</button>
       ))}</div>
     }>
       <ErrorNote error={error} />
@@ -352,7 +352,7 @@ function StockForm({ row, onDone }: { row: InventoryRow; onDone: () => void }) {
   return (
     <div className="space-y-3">
       <p className="text-sm"><span className="font-semibold">{row.product}</span> · {row.variant} · <span className="mono text-xs">{row.sku}</span></p>
-      <div className="flex gap-1">{[["set", "Set the count"], ["add", "Add or remove"]].map(([id, label]) => <button type="button" key={id} className={cx("chip", mode === id ? "chip-ink" : "")} onClick={() => setMode(id as "set" | "add")}>{label}</button>)}</div>
+      <div className="flex gap-1">{[["set", "Set the count"], ["add", "Add or remove"]].map(([id, label]) => <button key={id} className={cx("chip", mode === id ? "chip-ink" : "")} onClick={() => setMode(id as "set" | "add")}>{label}</button>)}</div>
       <Field label={mode === "set" ? "New stock count" : "Change (use a minus to remove)"} htmlFor="stock-value"><Input id="stock-value" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d-]/g, ""))} inputMode="numeric" /></Field>
       <Field label="Reason" htmlFor="stock-reason" hint="Examples: new delivery, damaged in the shop, stock take correction."><Input id="stock-reason" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       {error ? <ErrorNote error={new Error(error)} /> : null}
@@ -391,7 +391,7 @@ export function CategoriesPage() {
               <p className="mt-1 text-xs text-[var(--muted)]">{category.specs.length} spec fields · {category.specs.filter((s) => s.isFilterable).length} filters</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <Button size="sm" variant="ghost" onClick={() => setEditing(category)}>Edit</Button>
-                <button type="button" className="text-xs text-[var(--danger)] hover:underline" onClick={() => setRemoving(category)}>Delete</button>
+                <button className="text-xs text-[var(--danger)] hover:underline" onClick={() => setRemoving(category)}>Delete</button>
                 <span className="ml-auto"><Switch checked={Boolean(category.is_active)} label={category.is_active ? "Visible" : "Hidden"} onChange={async (checked) => {
                   try { await patch(`/admin/categories/${category.id}/status`, { isActive: checked }); push(checked ? "Category is visible" : "Category hidden from the shop"); reload(); }
                   catch (err) { push(err instanceof Error ? err.message : "Could not change it.", "error"); }
@@ -510,7 +510,7 @@ function CategoryForm({ category, onDone }: { category: CategoryRow; onDone: () 
               <label className="flex items-center gap-1"><input type="checkbox" checked={spec.isFilterable} onChange={(e) => setSpecs(specs.map((s, i) => i === index ? { ...s, isFilterable: e.target.checked } : s))} className="accent-[var(--brand)]" /> Filter</label>
               <label className="flex items-center gap-1"><input type="checkbox" checked={spec.isUsedOnly} onChange={(e) => setSpecs(specs.map((s, i) => i === index ? { ...s, isUsedOnly: e.target.checked } : s))} className="accent-[var(--brand)]" /> Used only</label>
               <label className="flex items-center gap-1"><input type="checkbox" checked={spec.isEnabled} onChange={(e) => setSpecs(specs.map((s, i) => i === index ? { ...s, isEnabled: e.target.checked } : s))} className="accent-[var(--brand)]" /> Enabled</label>
-              <button type="button" className="ml-auto text-[var(--danger)]" onClick={() => setSpecs(specs.filter((_, i) => i !== index))}><Trash2 size={13} /></button>
+              <button className="ml-auto text-[var(--danger)]" onClick={() => setSpecs(specs.filter((_, i) => i !== index))}><Trash2 size={13} /></button>
             </div>
           </div>
         ))}
@@ -548,7 +548,7 @@ export function BrandsPage() {
             <li key={brand.id} className="card flex items-center gap-3 p-3">
               {brand.logo ? <img src={brand.logo} alt="" className="size-10 rounded object-contain" /> : <div className="grid size-10 place-items-center rounded bg-[var(--soft)] text-xs font-bold">{brand.name.slice(0, 2).toUpperCase()}</div>}
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{brand.name}</p><p className="text-xs text-[var(--muted)]">{brand.products} products {brand.is_active ? "" : "· hidden"}</p></div>
-              <div className="flex flex-col gap-1 text-xs"><button type="button" className="link" onClick={() => setEditing(brand)}>Edit</button><button type="button" className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+              <div className="flex flex-col gap-1 text-xs"><button className="link" onClick={() => setEditing(brand)}>Edit</button><button className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                 if (!confirm(`Delete ${brand.name}?`)) return;
                 try { await del(`/admin/brands/${brand.id}`); push("Brand deleted"); reload(); } catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); }
               }}>Delete</button></div>

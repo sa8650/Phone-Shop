@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, ShoppingBag, Tag, Truck } from "lucide-react";
 import { api, del, post } from "../lib/api";
-import { money } from "../lib/format";
 import { useAsync, useDocumentTitle } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
@@ -19,7 +18,7 @@ export function CartPage() {
   const [coupon, setCoupon] = useState("");
   const [busy, setBusy] = useState(false);
   const { data, error, loading, reload } = useAsync<CartData>((signal) => api<CartData>(`/cart?district=${encodeURIComponent(district)}&method=${method}`, { signal }), [district, method]);
-  useDocumentTitle(`Your cart | ${site.seo.titleSuffix || site.name}`);
+  useDocumentTitle(`Your cart | ${site.name}`);
 
   const run = async (work: () => Promise<unknown>, message?: string) => {
     setBusy(true);
@@ -63,14 +62,14 @@ export function CartPage() {
             <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
               <h2 className="display text-lg">Order summary</h2>
               <dl className="mt-3 space-y-1.5 text-sm">
-                <div className="flex justify-between"><dt className="text-[var(--muted)]">Subtotal</dt><dd className="tabular-nums">{money(data.subtotal, shop.currency.symbol, shop.currency.decimals)}</dd></div>
-                {data.discount ? <div className="flex justify-between text-[var(--ok)]"><dt>Coupon {data.coupon?.code}</dt><dd className="tabular-nums">−{money(data.discount, shop.currency.symbol, shop.currency.decimals)}</dd></div> : null}
-                {data.tax ? <div className="flex justify-between"><dt className="text-[var(--muted)]">{data.taxConfig.label} ({data.taxConfig.percent}%)</dt><dd className="tabular-nums">{money(data.tax, shop.currency.symbol, shop.currency.decimals)}</dd></div> : null}
-                <div className="flex justify-between"><dt className="text-[var(--muted)]">Delivery {method === "pickup" ? "(pickup)" : zoneLabel(data)}</dt><dd className="tabular-nums">{data.deliveryFee ? money(data.deliveryFee, shop.currency.symbol, shop.currency.decimals) : "Free"}</dd></div>
+                <div className="flex justify-between"><dt className="text-[var(--muted)]">Subtotal</dt><dd className="tabular-nums">{new Intl.NumberFormat("en-IN").format(data.subtotal / 100)} {shop.currency.symbol}</dd></div>
+                {data.discount ? <div className="flex justify-between text-[var(--ok)]"><dt>Coupon {data.coupon?.code}</dt><dd className="tabular-nums">−{new Intl.NumberFormat("en-IN").format(data.discount / 100)}</dd></div> : null}
+                {data.tax ? <div className="flex justify-between"><dt className="text-[var(--muted)]">{data.taxConfig.label} ({data.taxConfig.percent}%)</dt><dd className="tabular-nums">{new Intl.NumberFormat("en-IN").format(data.tax / 100)}</dd></div> : null}
+                <div className="flex justify-between"><dt className="text-[var(--muted)]">Delivery {method === "pickup" ? "(pickup)" : zoneLabel(data)}</dt><dd className="tabular-nums">{data.deliveryFee ? new Intl.NumberFormat("en-IN").format(data.deliveryFee / 100) : "Free"}</dd></div>
               </dl>
               <div className="mt-3 flex items-center justify-between border-t border-[var(--ink)] pt-3">
                 <span className="text-sm font-semibold">Total</span>
-                <Price minor={data.total} symbol={shop.currency.symbol} decimals={shop.currency.decimals} className="text-lg" />
+                <Price minor={data.total} symbol={shop.currency.symbol} className="text-lg" />
               </div>
               <Link to="/checkout" className="btn btn-primary btn-lg mt-4 w-full">Go to checkout <ArrowRight size={16} /></Link>
               <p className="mt-2 text-center text-[0.7rem] text-[var(--muted)]">You can review everything once more before paying.</p>
@@ -104,7 +103,7 @@ export function CartPage() {
             </form>
 
             {data.issues.length ? <Alert tone="warn" title="Check these before ordering">{data.issues.map((issue) => <p key={issue}>{issue}</p>)}</Alert> : null}
-            {data.advance > 0 ? <Alert tone="info" title="Advance payment needed">This payment method needs {money(data.advance, shop.currency.symbol, shop.currency.decimals)} paid up front. You can enter the transaction ID at checkout.</Alert> : null}
+            {data.advance > 0 ? <Alert tone="info" title="Advance payment needed">This payment method needs {shop.currency.symbol}{Math.round(data.advance / 100)} paid up front. You can enter the transaction ID at checkout.</Alert> : null}
           </div>
         </div>
       )}

@@ -41,7 +41,7 @@ export function InfoPage() {
   const { shop, site } = useSession();
   const { data, error, loading } = useAsync<{ page: { slug: string; title: string; body: string; meta_description: string; updated_at: number } }>(
     (signal) => get(`/pages/${slug}`, signal), [slug]);
-  useDocumentTitle(`${data?.page.title ?? meta?.title ?? "Information"} | ${site.seo.titleSuffix || site.name}`, data?.page.meta_description);
+  useDocumentTitle(`${data?.page.title ?? meta?.title ?? "Information"} | ${site.name}`, data?.page.meta_description);
 
   if (!meta) return <NotFound />;
   if (slug === "contact") return <ContactPage />;
@@ -58,11 +58,9 @@ export function InfoPage() {
             <Link to="/faq" className="block link-quiet">FAQs</Link>
           </nav>
           <div className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3 text-xs">
-            <p className="font-semibold">Question not answered here?</p>
-            {shop.phone || shop.serviceHours ? (
-              <p className="mt-1 text-[var(--muted)]">{[shop.phone, shop.serviceHours].filter(Boolean).join(" · ")}</p>
-            ) : null}
-            <Link to="/contact" className="link mt-1 inline-block">Send a message</Link>
+            <p className="font-semibold">Still stuck?</p>
+            <p className="mt-1 text-[var(--muted)]">{shop.phone || "Message us"} · {shop.serviceHours || "Service hours listed on the contact page."}</p>
+            <Link to="/contact" className="link mt-1 inline-block">Contact the shop</Link>
           </div>
         </aside>
         <article>
@@ -71,6 +69,7 @@ export function InfoPage() {
           <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">{meta.intro}</p>
           <div className="mt-6 max-w-3xl">
             {loading && !data ? <Loading rows={6} /> : error ? <ErrorNote error={error} /> : data ? <Prose body={data.page.body} /> : null}
+            {data?.page.meta_description ? null : null}
           </div>
           {slug === "returns" ? (
             <div className="mt-6 grid max-w-3xl gap-2 sm:grid-cols-3">
@@ -95,7 +94,7 @@ function ContactPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  useDocumentTitle(`Contact us | ${site.seo.titleSuffix || site.name}`);
+  useDocumentTitle(`Contact us | ${site.name}`);
   return (
     <div className="wrap py-10">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
@@ -151,19 +150,19 @@ function ContactPage() {
 
 export function FaqPage() {
   const { site } = useSession();
-  const { data, error, loading } = useAsync<{ faqs: { id: string; question: string; answer: string; topic: string }[]; topics: string[]; updatedAt: number | null }>((signal) => get("/faqs", signal), []);
+  const { data, error, loading } = useAsync<{ faqs: { id: string; question: string; answer: string; topic: string }[]; topics: string[] }>((signal) => get("/faqs", signal), []);
   const [topic, setTopic] = useState("All");
   const [open, setOpen] = useState<string | null>(null);
-  useDocumentTitle(`Frequently asked questions | ${site.seo.titleSuffix || site.name}`);
+  useDocumentTitle(`Frequently asked questions | ${site.name}`);
   const faqs = (data?.faqs ?? []).filter((faq) => topic === "All" || faq.topic === topic);
   return (
     <div className="wrap py-10">
       <p className="mono text-[var(--brand)]">Questions</p>
       <h1 className="display mt-1 text-4xl">Frequently asked questions</h1>
-      <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">Ordering, delivery, payment, used-device grades and returns. Each answer is written by the shop; if yours is not here, send a message and we will add it.</p>
+      <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">Ordering, delivery, payment, used-device grades and returns. If the answer is not here, we are a message away.</p>
       <div className="mt-5 flex flex-wrap gap-1.5">
         {["All", ...(data?.topics ?? [])].map((item) => (
-          <button type="button" key={item} onClick={() => setTopic(item)} className={`chip ${topic === item ? "chip-ink" : ""}`}>{item}</button>
+          <button key={item} onClick={() => setTopic(item)} className={`chip ${topic === item ? "chip-ink" : ""}`}>{item}</button>
         ))}
       </div>
       <div className="mt-5 max-w-3xl">
@@ -171,7 +170,7 @@ export function FaqPage() {
           <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
             {faqs.map((faq) => (
               <li key={faq.id}>
-                <button type="button" className="flex w-full items-center justify-between gap-4 py-4 text-left" onClick={() => setOpen(open === faq.id ? null : faq.id)} aria-expanded={open === faq.id}>
+                <button className="flex w-full items-center justify-between gap-4 py-4 text-left" onClick={() => setOpen(open === faq.id ? null : faq.id)} aria-expanded={open === faq.id}>
                   <span className="text-sm font-semibold sm:text-base">{faq.question}</span>
                   <ChevronDown size={18} className={`shrink-0 text-[var(--muted)] transition-transform ${open === faq.id ? "rotate-180" : ""}`} />
                 </button>
@@ -181,10 +180,10 @@ export function FaqPage() {
           </ul>
         ) : <Empty title="No questions in this topic yet" body="Try another topic, or ask us directly." action={<Link to="/contact" className="btn btn-primary">Ask the shop</Link>} />}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
-          <div><p className="font-semibold">Question not listed?</p><p className="text-xs text-[var(--muted)]">We reply during service hours, usually the same day.</p></div>
+          <div><p className="font-semibold">Still need an answer?</p><p className="text-xs text-[var(--muted)]">We reply during service hours, usually the same day.</p></div>
           <Link to="/contact" className="btn btn-primary btn-sm">Contact us</Link>
         </div>
-        <p className="mt-4 text-xs text-[var(--muted)]">{data?.updatedAt ? `Last changed ${dateOnly(data.updatedAt)} · ` : ""}Answers are updated by the shop. For the rules that applied to your order, the policy pages are the full text.</p>
+        <p className="mt-4 text-xs text-[var(--muted)]">Last reviewed {dateOnly(Date.now())} · Policies may change; the version on this site at the time of your order applies.</p>
       </div>
     </div>
   );

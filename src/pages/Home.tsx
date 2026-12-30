@@ -103,7 +103,7 @@ function Hero({ section, categories }: { section: Section; categories: Category[
             {section.subheading ? <p className="mt-0.5 max-w-2xl text-xs text-[var(--muted)] sm:text-sm">{section.subheading}</p> : null}
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/shop" className="btn btn-primary btn-sm">Browse all products <ArrowRight size={14} /></Link>
+            <Link to="/shop" className="btn btn-primary btn-sm">Shop everything <ArrowRight size={14} /></Link>
             <Link to="/shop?condition=used" className="btn btn-ghost btn-sm">Certified pre-owned</Link>
           </div>
         </div>
@@ -132,7 +132,7 @@ function Hero({ section, categories }: { section: Section; categories: Category[
                     {section.label ? <p className="mono text-[var(--accent)]">{section.label}</p> : null}
                     <p className="display mt-2 text-2xl sm:text-3xl">{section.heading}</p>
                     {section.subheading ? <p className="mx-auto mt-2 max-w-md text-sm text-[var(--canvas)]/70">{section.subheading}</p> : null}
-                    <Link to="/shop" className="btn btn-accent mt-4">Browse all products <ArrowRight size={14} /></Link>
+                    <Link to="/shop" className="btn btn-accent mt-4">Shop everything <ArrowRight size={14} /></Link>
                   </div>
                 </div>
               )}
@@ -275,10 +275,7 @@ export function HomePage() {
                     <Link to="/shop?condition=used" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)]">See every graded device <ArrowRight size={15} /></Link>
                   </div>
                   {section.products?.length ? <ProductGrid products={section.products} /> : (
-                    <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius)] border border-dashed border-white/25 p-6 text-sm text-[var(--canvas)]/60">
-                      <p>No pre-owned device is listed right now. Check back after the next intake, or browse the new stock.</p>
-                      <Link to="/shop" className="text-sm font-semibold text-[var(--accent)] underline">All products</Link>
-                    </div>
+                    <p className="rounded-[var(--radius)] border border-dashed border-white/25 p-6 text-sm text-[var(--canvas)]/60">No pre-owned device is on the shelf right now. New stock arrives every week.</p>
                   )}
                   <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {GRADES.map((g) => (
@@ -348,7 +345,7 @@ export function HomePage() {
                       <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="you@example.com" aria-label="Email address" className="input sm:max-w-xs" />
                       <Button type="submit" loading={sending}>Keep me posted</Button>
                     </form>
-                    <p className="mt-2 text-xs text-[var(--muted)]">New stock and price cuts, at most once a week. Ask us to stop and we take you off the list.</p>
+                    <p className="mt-2 text-xs text-[var(--muted)]">Stock drops and honest price cuts. Unsubscribe with one click.</p>
                   </div>
                   <Banknote className="pointer-events-none absolute -bottom-6 right-4 size-40 text-[var(--ink)]/5" aria-hidden />
                 </div>
@@ -372,9 +369,9 @@ export function HomePage() {
 
       <section className="wrap pb-8">
         <div className="grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5 sm:grid-cols-3">
-          <div className="flex items-start gap-3"><PackageCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">Tracking written by the people packing your order</p><p className="text-xs text-[var(--muted)]">Each step and courier number comes from our staff, on the order page.</p></div></div>
-          <div className="flex items-start gap-3"><ShieldCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">{shop.afterSales.returnWindowDays}-day returns</p><p className="text-xs text-[var(--muted)]">Unused, with the box and accessories.</p></div></div>
-          <div className="flex items-start gap-3"><BadgeCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">Advance payments verified by hand</p><p className="text-xs text-[var(--muted)]">A wallet or bank transfer is marked paid only after our team matches it to the statement.</p></div></div>
+          <div className="flex items-start gap-3"><PackageCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">Order tracking that matches reality</p><p className="text-xs text-[var(--muted)]">Status and courier details come from our staff, never invented.</p></div></div>
+          <div className="flex items-start gap-3"><ShieldCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">{shop.afterSales.returnWindowDays}-day returns</p><p className="text-xs text-[var(--muted)]">Unused items, in the box, within the window.</p></div></div>
+          <div className="flex items-start gap-3"><BadgeCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">Payments checked by hand</p><p className="text-xs text-[var(--muted)]">A wallet transfer is marked paid only after our team verifies it.</p></div></div>
         </div>
       </section>
     </div>

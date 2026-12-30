@@ -12,9 +12,9 @@ type Mode = "login" | "register" | "verify" | "forgot" | "reset";
 const TITLES: Record<Mode, { title: string; sub: string }> = {
   login: { title: "Welcome back", sub: "Sign in to see your orders, saved devices and messages." },
   register: { title: "Create your account", sub: "One account for orders, wishlists, reviews and support." },
-  verify: { title: "Confirm your email", sub: "Enter the six-digit code we sent. It expires ten minutes after it was sent." },
-  forgot: { title: "Reset your password", sub: "Enter your email address and we will send a six-digit code to it." },
-  reset: { title: "Choose a new password", sub: "Enter the code from the email and a new password of at least 10 characters." },
+  verify: { title: "Confirm your email", sub: "Enter the six-digit code we sent. It expires after ten minutes." },
+  forgot: { title: "Reset your password", sub: "We will email a six-digit code to the address on your account." },
+  reset: { title: "Choose a new password", sub: "Use the code from the email, then pick something long and unique." },
 };
 
 const emailLooksValid = (value: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim());
@@ -37,7 +37,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [resending, setResending] = useState(false);
-  useDocumentTitle(`${TITLES[mode].title} | ${site.seo.titleSuffix || site.name}`);
+  useDocumentTitle(`${TITLES[mode].title} | ${site.name}`);
 
   useEffect(() => { setMode(initialMode); }, [initialMode]);
   useEffect(() => {
@@ -216,7 +216,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
             {mode === "register" ? (
               <div className="space-y-2 pt-0.5">
                 <Checkbox checked={accept} onChange={setAccept} label={<>I agree to the <Link to="/terms" className="link">terms</Link> and <Link to="/privacy" className="link">privacy policy</Link>.</>} />
-                <Checkbox checked={marketing} onChange={setMarketing} label="Send me stock news occasionally" hint="Ask us to stop and we take you off the list." />
+                <Checkbox checked={marketing} onChange={setMarketing} label="Send me stock news occasionally" hint="You can unsubscribe from any email." />
                 {fields.accept ? <p className="field-error">{fields.accept}</p> : null}
               </div>
             ) : null}
@@ -241,8 +241,8 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
             <ul className="mt-3 space-y-3 text-sm">
               {[
                 ["Every order in one place", "Status, payments, returns and invoices."],
-                ["A wishlist that stays", "Saved devices follow you between browsers and phones."],
-                ["Reviews from delivered orders", "Only a buyer whose order was delivered can write one."],
+                ["A wishlist that stays", "Save a device now, buy when the budget agrees."],
+                ["Real reviews only", "Delivered buyers can review."],
               ].map(([title, body]) => (
                 <li key={title} className="flex gap-2.5">
                   <Check size={15} className="mt-0.5 shrink-0 text-[var(--ok)]" aria-hidden />
@@ -257,7 +257,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
           </div>
           <div className="flex items-center gap-2.5 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--soft)] px-3.5 py-3 text-xs text-[var(--muted)]">
             <Sparkles size={16} className="shrink-0 text-[var(--ink)]" aria-hidden />
-            <span>Questions before buying? The chat bubble is on every shop page.</span>
+            <span>Questions before buying? Use the chat bubble on any page.</span>
           </div>
         </aside>
       </div>

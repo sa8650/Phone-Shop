@@ -37,7 +37,7 @@ export function OrdersPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1">
           {FILTERS.map((filter) => (
-            <button type="button" key={filter.id} onClick={() => setFilter(filter.id)} className={cx("chip", status === filter.id ? "chip-ink" : "")}>
+            <button key={filter.id} onClick={() => setFilter(filter.id)} className={cx("chip", status === filter.id ? "chip-ink" : "")}>
               {filter.label}{filter.id === "attention" && (counts.payment_verification ?? 0) + (counts.awaiting_payment ?? 0) ? ` · ${(counts.payment_verification ?? 0) + (counts.awaiting_payment ?? 0)}` : ""}
             </button>
           ))}

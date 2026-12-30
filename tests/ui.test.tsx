@@ -27,7 +27,7 @@ const sessionPayload = {
     colors: { brand: "#1f3cff", accent: "#c9f24d", ink: "#0d1014", paper: "#f7f7f4", radius: 14 },
     headerLayout: "split", footerTone: "dark", showConditionBadges: true,
     navigation: { header: [{ label: "Shop", href: "/shop" }], footer: [], announcement: { enabled: true, text: "Free delivery in Dhaka", link: "/delivery", tone: "brand" } },
-    seo: { defaultTitle: "Voltra", defaultDescription: "Phones and laptops, new and used.", allowIndexing: true, titleSuffix: "Voltra" },
+    seo: { defaultTitle: "Voltra", defaultDescription: "Phones and laptops, new and used.", allowIndexing: true },
     general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true },
   },
   shop: {

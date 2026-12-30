@@ -39,7 +39,7 @@ export function CouponsPage() {
                   <td className="text-xs">{coupon.starts_at ? dateOnly(coupon.starts_at) : "Any time"} → {coupon.ends_at ? dateOnly(coupon.ends_at) : "No end"}</td>
                   <td className="text-xs">{coupon.used_count} uses<p className="text-[var(--muted)]">{money(coupon.discount_total)} given</p></td>
                   <td><Pill value={coupon.is_active ? "active" : "off"} /></td>
-                  <td><div className="flex gap-2"><button type="button" className="text-xs link" onClick={() => setEditing(coupon)}>Edit</button><button type="button" className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+                  <td><div className="flex gap-2"><button className="text-xs link" onClick={() => setEditing(coupon)}>Edit</button><button className="text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                     if (!confirm(`Remove ${coupon.code}?`)) return;
                     try { const result = await del<{ deactivated: boolean }>(`/admin/coupons/${coupon.id}`); push(result.deactivated ? "Coupon switched off because it has been used" : "Coupon deleted"); reload(); }
                     catch (err) { push(err instanceof Error ? err.message : "Could not remove it.", "error"); }
@@ -149,7 +149,7 @@ export function BannersPage() {
   };
 
   return (
-    <ConsolePage title="Banners" intro="The homepage hero is built only from these records. Upload a desktop and a mobile crop, preview it, then publish. Dates and the active switch control what shoppers see. The announcement bar above the header is edited on the Homepage screen." actions={<Button size="sm" onClick={() => setEditing({ banner: null, placement: "home_hero", slot: "" })}>New banner</Button>}>
+    <ConsolePage title="Banners" intro="The homepage hero is built only from these records. Upload a desktop and a mobile crop, preview it, then publish. Dates and the active switch control what shoppers see." actions={<Button size="sm" onClick={() => setEditing({ banner: null, placement: "home_hero", slot: "" })}>New banner</Button>}>
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={4} /> : (
         <div className="space-y-5">
@@ -183,14 +183,14 @@ export function BannersPage() {
                           <p className="truncate text-[0.7rem] text-[var(--muted)]">{banner.link || "No link"} · {banner.starts_at ? dateOnly(banner.starts_at) : "Any time"} → {banner.ends_at ? dateOnly(banner.ends_at) : "No end"}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <button type="button" className="link" onClick={() => setPreview(banner)}>Preview</button>
-                          <button type="button" className="link" onClick={() => setEditing({ banner, placement: banner.placement, slot: banner.slot })}>Edit</button>
-                          <button type="button" className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+                          <button className="link" onClick={() => setPreview(banner)}>Preview</button>
+                          <button className="link" onClick={() => setEditing({ banner, placement: banner.placement, slot: banner.slot })}>Edit</button>
+                          <button className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                             if (!confirm(`Delete “${banner.title}”?`)) return;
                             try { await del(`/admin/banners/${banner.id}`); push("Banner deleted"); reload(); }
                             catch (err) { push(err instanceof Error ? err.message : "Could not delete it.", "error"); }
                           }}>Delete</button>
-                          <Switch checked={Boolean(banner.is_active)} ariaLabel={`${banner.title || "Banner"} is live`} onChange={async (checked) => {
+                          <Switch checked={Boolean(banner.is_active)} label="" onChange={async (checked) => {
                             try { await patch(`/admin/banners/${banner.id}/active`, { isActive: checked }); push(checked ? "Banner is live" : "Banner hidden"); reload(); }
                             catch (err) { push(err instanceof Error ? err.message : "Could not change it.", "error"); }
                           }} />
@@ -324,13 +324,6 @@ export function HomepagePage() {
   const [error2, setError2] = useState<string | null>(null);
   const list = sections ?? data?.sections ?? [];
   const note = announcement ?? data?.announcement ?? null;
-  const saveNote = async () => {
-    if (!note) return;
-    setBusy(true); setError2(null);
-    try { await put("/admin/homepage/announcement", note); push("Announcement saved"); reload(); }
-    catch (err) { setError2(err instanceof Error ? err.message : "Could not save the announcement."); }
-    finally { setBusy(false); }
-  };
   return (
     <ConsolePage title="Homepage" intro="The order here is the order on the homepage. A heading you leave empty falls back to the shop's own words." actions={
       <><Button size="sm" variant="ghost" onClick={() => { setSections(data?.sections ?? null); setAnnouncement(data?.announcement ?? null); }}>Reset</Button>
@@ -338,6 +331,7 @@ export function HomepagePage() {
         setBusy(true); setError2(null);
         try {
           await put("/admin/homepage", { sections: list.map((section, index) => ({ id: section.id, heading: section.heading, subheading: section.subheading, isEnabled: Boolean(section.is_enabled), position: index, limit: Number(section.config.limit ?? 8), items: section.config.items ?? [] })) });
+          if (note) await put("/admin/homepage/announcement", note);
           push("Homepage saved"); reload();
         } catch (err) { setError2(err instanceof Error ? err.message : "Could not save the homepage."); }
         finally { setBusy(false); }
@@ -354,8 +348,8 @@ export function HomepagePage() {
                   <div className="flex items-center gap-2"><span className="mono text-[0.65rem] text-[var(--muted)]">{String(index + 1).padStart(2, "0")}</span><p className="text-sm font-semibold">{section.label}</p><span className="mono text-[0.6rem] text-[var(--muted)]">{section.key}</span></div>
                   <div className="flex items-center gap-2">
                     <Switch checked={Boolean(section.is_enabled)} onChange={(checked) => setSections(list.map((item) => item.id === section.id ? { ...item, is_enabled: checked ? 1 : 0 } : item))} label="On" />
-                    <button type="button" className="text-[var(--muted)] disabled:opacity-30" disabled={index === 0} onClick={() => setSections(swap(list, index, index - 1))}>↑</button>
-                    <button type="button" className="text-[var(--muted)] disabled:opacity-30" disabled={index === list.length - 1} onClick={() => setSections(swap(list, index, index + 1))}>↓</button>
+                    <button className="text-[var(--muted)] disabled:opacity-30" disabled={index === 0} onClick={() => setSections(swap(list, index, index - 1))}>↑</button>
+                    <button className="text-[var(--muted)] disabled:opacity-30" disabled={index === list.length - 1} onClick={() => setSections(swap(list, index, index + 1))}>↓</button>
                   </div>
                 </div>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -372,7 +366,7 @@ export function HomepagePage() {
                       <div key={itemIndex} className="flex gap-1.5">
                         <Input placeholder="Title" value={item.title} onChange={(e) => setSections(list.map((entry) => entry.id === section.id ? { ...entry, config: { ...entry.config, items: (entry.config.items ?? []).map((old, i) => i === itemIndex ? { ...old, title: e.target.value } : old) } } : entry))} />
                         <Input placeholder="Body" value={item.body} onChange={(e) => setSections(list.map((entry) => entry.id === section.id ? { ...entry, config: { ...entry.config, items: (entry.config.items ?? []).map((old, i) => i === itemIndex ? { ...old, body: e.target.value } : old) } } : entry))} />
-                        <button type="button" className="text-[var(--danger)]" onClick={() => setSections(list.map((entry) => entry.id === section.id ? { ...entry, config: { ...entry.config, items: (entry.config.items ?? []).filter((_, i) => i !== itemIndex) } } : entry))}><Trash2 size={14} /></button>
+                        <button className="text-[var(--danger)]" onClick={() => setSections(list.map((entry) => entry.id === section.id ? { ...entry, config: { ...entry.config, items: (entry.config.items ?? []).filter((_, i) => i !== itemIndex) } } : entry))}><Trash2 size={14} /></button>
                       </div>
                     ))}
                     {(section.config.items ?? []).length < 8 ? <Button size="sm" variant="ghost" onClick={() => setSections(list.map((entry) => entry.id === section.id ? { ...entry, config: { ...entry.config, items: [...(entry.config.items ?? []), { title: "", body: "" }] } } : entry))}><Plus size={13} /> Add a point</Button> : null}
@@ -384,14 +378,13 @@ export function HomepagePage() {
           <div className="space-y-2">
             <section className="card p-3">
               <h2 className="display text-lg">Announcement bar</h2>
-              <p className="text-xs text-[var(--muted)]">One line above the header. Leave it off unless there is something real to say. This is the only place it is edited; saving it does not touch the sections above.</p>
+              <p className="text-xs text-[var(--muted)]">One line above the header. Leave it off unless there is something real to say.</p>
               {note ? (
                 <div className="mt-2 space-y-2">
                   <Switch checked={note.enabled} onChange={(checked) => setAnnouncement({ ...note, enabled: checked })} label="Show the bar" />
-                  <Field label="Text" htmlFor="an-text" error={note.enabled && !note.text.trim() ? "Add the line shoppers will see, or switch the bar off." : undefined}><Input id="an-text" value={note.text} onChange={(e) => setAnnouncement({ ...note, text: e.target.value })} maxLength={160} /></Field>
-                  <Field label="Link" optional htmlFor="an-link" hint="A shop path such as /shop, or a full https:// address."><Input id="an-link" value={note.link} onChange={(e) => setAnnouncement({ ...note, link: e.target.value })} /></Field>
+                  <Field label="Text" htmlFor="an-text"><Input id="an-text" value={note.text} onChange={(e) => setAnnouncement({ ...note, text: e.target.value })} maxLength={160} /></Field>
+                  <Field label="Link" optional htmlFor="an-link"><Input id="an-link" value={note.link} onChange={(e) => setAnnouncement({ ...note, link: e.target.value })} /></Field>
                   <Field label="Tone" htmlFor="an-tone"><Select id="an-tone" value={note.tone} onChange={(e) => setAnnouncement({ ...note, tone: e.target.value as "ink" | "brand" | "accent" })}><option value="ink">Ink</option><option value="brand">Brand</option><option value="accent">Accent</option></Select></Field>
-                  <Button size="sm" loading={busy} disabled={note.enabled && !note.text.trim()} onClick={() => void saveNote()}>Save announcement</Button>
                 </div>
               ) : null}
             </section>

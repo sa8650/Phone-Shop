@@ -26,7 +26,7 @@ export function ComparePage() {
   const [params, setParams] = useSearchParams();
   const { site } = useSession();
   const [slugs, setSlugs] = useState<string[]>(readList);
-  useDocumentTitle(`Compare products | ${site.seo.titleSuffix || site.name}`);
+  useDocumentTitle(`Compare products | ${site.name}`);
 
   // ?add=slug or ?slugs=a,b,c comes from product pages and other links.
   useEffect(() => {
@@ -65,7 +65,7 @@ export function ComparePage() {
         <div>
           <p className="mono text-[var(--brand)]">Side by side</p>
           <h1 className="display mt-1 text-4xl">Compare</h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">Up to {MAX} devices side by side. Rows where the answers differ are shaded, so you can scan them.</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">Up to {MAX} devices, with the specs that actually differ. Differences are marked so you can scan them fast.</p>
         </div>
         <div className="flex gap-2">
           {slugs.length ? <Button variant="ghost" size="sm" onClick={clear}>Clear all</Button> : null}
@@ -86,7 +86,7 @@ export function ComparePage() {
                   {products.map((product) => (
                     <th key={product.id} className="min-w-[180px] align-top">
                       <div className="relative">
-                        <button type="button" className="absolute right-0 top-0 rounded p-1 text-[var(--muted)] hover:text-[var(--danger)]" aria-label={`Remove ${product.name}`} onClick={() => remove(product.slug)}><X size={14} /></button>
+                        <button className="absolute right-0 top-0 rounded p-1 text-[var(--muted)] hover:text-[var(--danger)]" aria-label={`Remove ${product.name}`} onClick={() => remove(product.slug)}><X size={14} /></button>
                         <Link to={`/products/${product.slug}`}>
                           {product.image ? <img src={product.image} alt="" className="mb-2 aspect-square w-full rounded object-cover" /> : null}
                           <span className="block pr-4 text-sm font-semibold">{product.name}</span>
@@ -124,7 +124,7 @@ export function ComparePage() {
                 </tr>
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-[var(--muted)]">Shaded cells are where the devices differ. Specs are the same ones written on each product page.</p>
+            <p className="mt-3 text-xs text-[var(--muted)]">Highlighted cells are where the devices differ. Specs come straight from the product pages we maintain.</p>
           </div>
         )}
       </div>

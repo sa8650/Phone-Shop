@@ -38,7 +38,7 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
   const path = useMemo(() => `/products?${query.toString()}`, [query]);
   const { data, error, loading } = useAsync<Listed>((signal) => get<Listed>(path, signal), [path]);
   const title = isSearch ? (query.get("q") ? `Results for “${query.get("q")}”` : "Search") : data?.category?.name ?? "All products";
-  useDocumentTitle(`${title} | ${site.seo.titleSuffix || site.name}`, data?.category?.description ?? undefined);
+  useDocumentTitle(`${title} | ${site.name}`, data?.category?.description ?? undefined);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(query);
@@ -60,7 +60,7 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between lg:hidden">
         <p className="display text-lg">Filters</p>
-        <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="p-1"><X size={18} /></button>
+        <button onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="p-1"><X size={18} /></button>
       </div>
       <fieldset>
         <legend className="mono mb-2 text-[var(--muted)]">Category</legend>
@@ -176,7 +176,7 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
         <div>
           <div className="mb-3 flex items-center justify-between text-xs text-[var(--muted)]">
             <p>{loading && !data ? "Loading…" : `${data?.total ?? 0} ${data?.total === 1 ? "product" : "products"}`}</p>
-            {activeCount ? <button type="button" className="link lg:hidden" onClick={() => setQuery({}, { replace: true })}>Clear filters</button> : null}
+            {activeCount ? <button className="link lg:hidden" onClick={() => setQuery({}, { replace: true })}>Clear filters</button> : null}
           </div>
           <ErrorNote error={error} />
           {loading && !data ? <Loading rows={6} /> : data?.items.length ? (
