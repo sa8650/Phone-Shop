@@ -2,9 +2,8 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SlidersHorizontal, X } from "lucide-react";
 import { get } from "../lib/api";
-import { useAsync, useScrollLock } from "../lib/hooks";
+import { useAsync, useDocumentTitle, useScrollLock } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { useDocumentTitle } from "../lib/hooks";
 import type { ProductCardData, SpecFilter } from "../lib/types";
 import { ProductGrid } from "../components/ProductCard";
 import { BannerStrip, type PublicBanner } from "../components/BannerStrip";
@@ -143,11 +142,7 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
     <div className="wrap py-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div>
-          <p className="mono text-[var(--brand)]">{isSearch ? "Search" : data?.category?.blurb ?? "The whole shelf"}</p>
-          <h1 className="display mt-1 text-3xl sm:text-4xl">{title}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            {data?.category?.description ?? "New and certified pre-owned phones, laptops, gadgets and accessories, each one photographed and priced by this shop."}
-          </p>
+          <h1 className="display text-3xl sm:text-4xl">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => setFiltersOpen(true)}><SlidersHorizontal size={15} /> Filters{activeCount ? ` (${activeCount})` : ""}</Button>

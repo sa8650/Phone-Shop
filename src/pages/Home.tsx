@@ -96,16 +96,8 @@ function Hero({ section, categories }: { section: Section; categories: Category[
   return (
     <section className="border-b border-[var(--line)]">
       <div className="wrap py-4 sm:py-6">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="mono text-[var(--brand)]">{section.label || "Featured"}</p>
-            <h1 className="display mt-0.5 text-xl sm:text-2xl">{section.heading}</h1>
-            {section.subheading ? <p className="mt-0.5 max-w-2xl text-xs text-[var(--muted)] sm:text-sm">{section.subheading}</p> : null}
-          </div>
-          <div className="flex items-center gap-2">
-            <Link to="/shop" className="btn btn-primary btn-sm">Shop everything <ArrowRight size={14} /></Link>
-            <Link to="/shop?condition=used" className="btn btn-ghost btn-sm">Certified pre-owned</Link>
-          </div>
+        <div className="mb-3">
+          <h1 className="display text-xl sm:text-2xl">{section.heading}</h1>
         </div>
 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
@@ -129,10 +121,7 @@ function Hero({ section, categories }: { section: Section; categories: Category[
               ) : (
                 <div className="grid size-full place-items-center bg-[var(--ink)] p-6 text-center text-[var(--canvas)]">
                   <div>
-                    {section.label ? <p className="mono text-[var(--accent)]">{section.label}</p> : null}
-                    <p className="display mt-2 text-2xl sm:text-3xl">{section.heading}</p>
-                    {section.subheading ? <p className="mx-auto mt-2 max-w-md text-sm text-[var(--canvas)]/70">{section.subheading}</p> : null}
-                    <Link to="/shop" className="btn btn-accent mt-4">Shop everything <ArrowRight size={14} /></Link>
+                    <p className="display text-2xl sm:text-3xl">{section.heading}</p>
                   </div>
                 </div>
               )}
