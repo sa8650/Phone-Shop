@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../env";
+import type { AppEnv, Ctx } from "../../env";
 import { newId } from "../../lib/crypto";
 import { AppError, badRequest, conflict, notFound } from "../../lib/errors";
 import { assertAssets, deleteUnusedAssets } from "../../lib/media";
 import { auditStmt } from "../../lib/notify";
 import { requirePermission } from "../../lib/session";
-import { getSettings, saveSettings } from "../../lib/settings";
+import { clearSettingsCache, getSettings, saveSettings } from "../../lib/settings";
 import { minor, readBody, text } from "../../lib/validate";
 
 export const adminMarketing = new Hono<AppEnv>();
@@ -114,11 +114,15 @@ adminMarketing.get("/banners", async (c) => {
     `SELECT b.*, m.object_key image_key, mm.object_key image_mobile_key
      FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
      ORDER BY b.placement, b.slot, b.position`);
-  return c.json({ banners: rows.map((b) => ({
-    ...b,
-    image: b.image_key ? `/media/${b.image_key}` : null,
-    imageMobile: b.image_mobile_key ? `/media/${b.image_mobile_key}` : null,
-  })) });
+  const { site } = await getSettings(c.var.db);
+  return c.json({
+    banners: rows.map((b) => ({
+      ...b,
+      image: b.image_key ? `/media/${b.image_key}` : null,
+      imageMobile: b.image_mobile_key ? `/media/${b.image_mobile_key}` : null,
+    })),
+    announcement: site.navigation.announcement,
+  });
 });
 
 const bannerSchema = z.object({
@@ -158,6 +162,27 @@ adminMarketing.post("/banners", async (c) => {
   ]);
   return c.json({ ok: true, id }, 201);
 });
+
+async function saveAnnouncement(c: Ctx) {
+  const user = requirePermission(c, "promotions.manage");
+  const input = await readBody(c, z.object({
+    enabled: z.boolean().optional().default(false),
+    text: z.string().trim().max(160).optional().default(""),
+    link: z.string().trim().max(300).optional().default("").refine((value) => !value || (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value), "Use a path that starts with / or a full http(s) address."),
+    tone: z.enum(["ink", "brand", "accent"]).optional().default("ink"),
+    position: z.number().int().min(0).max(99).optional().default(0),
+  }));
+  if (input.enabled && !input.text) {
+    throw new AppError(422, "VALIDATION", "Add the announcement text, or switch the bar off.", { fields: { text: "Write the one line shoppers will see." } });
+  }
+  await saveSettings(c.var.db, "site", { navigation: { announcement: input } }, user.id);
+  clearSettingsCache();
+  await c.var.db.batch([auditStmt(c, "banners.announcement", "settings", "site", input.enabled ? "Announcement bar updated" : "Announcement bar switched off", { enabled: input.enabled, tone: input.tone })]);
+  return c.json({ ok: true, announcement: (await getSettings(c.var.db, true)).site.navigation.announcement });
+}
+
+adminMarketing.put("/banners/announcement", saveAnnouncement);
+adminMarketing.put("/homepage/announcement", saveAnnouncement);
 
 adminMarketing.put("/banners/:id", async (c) => {
   requirePermission(c, "promotions.manage");
@@ -217,15 +242,19 @@ adminMarketing.get("/homepage", async (c) => {
   requirePermission(c, "homepage.manage");
   const rows = await c.var.db.all<{ id: string; key: string; label: string; heading: string; subheading: string; config: string; position: number; is_enabled: number }>(
     "SELECT id, key, label, heading, subheading, config, position, is_enabled FROM homepage_sections ORDER BY position");
-  const { site } = await getSettings(c.var.db);
   return c.json({
     sections: rows.map((r) => {
       let config: Record<string, unknown> = {};
       try { config = JSON.parse(r.config) as Record<string, unknown>; } catch { config = {}; }
       return { ...r, config };
     }),
-    announcement: site.navigation.announcement,
   });
+});
+
+adminMarketing.get("/banners/announcement", async (c) => {
+  requirePermission(c, "promotions.manage");
+  const { site } = await getSettings(c.var.db, true);
+  return c.json({ announcement: site.navigation.announcement });
 });
 
 adminMarketing.put("/homepage", async (c) => {
@@ -256,20 +285,20 @@ adminMarketing.put("/homepage", async (c) => {
   return c.json({ ok: true });
 });
 
-/** The announcement bar lives in Site Settings, but it is edited next to the homepage it appears on. */
 adminMarketing.put("/homepage/announcement", async (c) => {
-  const user = requirePermission(c, "homepage.manage");
+  const user = requirePermission(c, "promotions.manage");
   const input = await readBody(c, z.object({
     enabled: z.boolean().optional().default(false),
     text: z.string().trim().max(160).optional().default(""),
     link: z.string().trim().max(300).optional().default("").refine((value) => !value || (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value), "Use a path that starts with / or a full http(s) address."),
     tone: z.enum(["ink", "brand", "accent"]).optional().default("ink"),
+    position: z.number().int().min(0).max(99).optional().default(0),
   }));
-  // A bar switched on with no words would be invisible, which is not what anyone meant to publish.
   if (input.enabled && !input.text) {
     throw new AppError(422, "VALIDATION", "Add the announcement text, or switch the bar off.", { fields: { text: "Write the one line shoppers will see." } });
   }
   await saveSettings(c.var.db, "site", { navigation: { announcement: input } }, user.id);
-  await c.var.db.batch([auditStmt(c, "homepage.announcement", "settings", "site", input.enabled ? "Announcement bar updated" : "Announcement bar switched off", { enabled: input.enabled, tone: input.tone })]);
-  return c.json({ ok: true });
+  clearSettingsCache();
+  await c.var.db.batch([auditStmt(c, "banners.announcement", "settings", "site", input.enabled ? "Announcement bar updated" : "Announcement bar switched off", { enabled: input.enabled, tone: input.tone })]);
+  return c.json({ ok: true, announcement: (await getSettings(c.var.db, true)).site.navigation.announcement });
 });

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { get, post, put, patch, del, fromMinor, toMinor } from "../lib/api";
 import { useAsync } from "../lib/hooks";
+import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { dateOnly, money } from "../lib/format";
 import { ImageUploader, Button, Empty, ErrorNote, Field, Input, Loading, Modal, Pill, Select, Switch, Textarea } from "../components/ui";
@@ -131,11 +131,29 @@ const BANNER_GROUPS = [
   { placement: "checkout", slot: "", label: "Checkout", hint: "A reassurance strip during checkout." },
 ] as const;
 
+interface Announcement { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent"; position: number }
+const BANNER_GROUPS_WITH_ANNOUNCEMENT = [...BANNER_GROUPS, { placement: "announcement", slot: "", label: "Announcement bar", hint: "One line above the header. Set its display order to place it between homepage sections." }] as const;
+
 export function BannersPage() {
-  const { data, error, loading, reload } = useAsync<{ banners: BannerRow[] }>((signal) => get("/admin/banners", signal), []);
+  const { data, error, loading, reload } = useAsync<{ banners: BannerRow[]; announcement: Announcement }>((signal) => get("/admin/banners", signal), []);
   const { push } = useToast();
   const [editing, setEditing] = useState<{ banner: BannerRow | null; placement: string; slot: string } | null>(null);
   const [preview, setPreview] = useState<BannerRow | null>(null);
+  const { refresh: reloadSession } = useSession();
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  const [savingAnnouncement, setSavingAnnouncement] = useState(false);
+  const note = announcement ?? data?.announcement ?? null;
+  const saveAnnouncement = async (value: Announcement) => {
+    setSavingAnnouncement(true);
+    try {
+      await put("/admin/banners/announcement", value);
+      push("Announcement saved");
+      setAnnouncement(null);
+      await reloadSession();
+      reload();
+    } catch (err) { push(err instanceof Error ? err.message : "Could not save the announcement.", "error"); }
+    finally { setSavingAnnouncement(false); }
+  };
 
   const move = async (group: typeof BANNER_GROUPS[number], list: BannerRow[], index: number, direction: -1 | 1) => {
     const next = [...list];
@@ -149,18 +167,42 @@ export function BannersPage() {
   };
 
   return (
-    <ConsolePage title="Banners" intro="The homepage hero is built only from these records. Upload a desktop and a mobile crop, preview it, then publish. Dates and the active switch control what shoppers see. The announcement bar above the header is edited on the Homepage screen." actions={<Button size="sm" onClick={() => setEditing({ banner: null, placement: "home_hero", slot: "" })}>New banner</Button>}>
+    <ConsolePage title="Banners" actions={<Button size="sm" onClick={() => setEditing({ banner: null, placement: "home_hero", slot: "" })}>New banner</Button>}>
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={4} /> : (
         <div className="space-y-5">
-          {BANNER_GROUPS.map((group) => {
+          {BANNER_GROUPS_WITH_ANNOUNCEMENT.map((group) => {
+            if (group.placement === "announcement") return (
+              <section key="announcement">
+                <div className="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-[var(--line)] pb-2">
+                  <div>
+                    <h2 className="font-[var(--font-display)] text-base font-semibold">{group.label}</h2>
+                  </div>
+                  {note ? <Pill value={note.enabled && note.text ? "active" : "off"} /> : null}
+                </div>
+                {note ? (
+                  <div className="card space-y-3 p-3">
+                    <Switch checked={note.enabled} onChange={(checked) => setAnnouncement({ ...note, enabled: checked })} label="Active" />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="sm:col-span-2"><Field label="Text" htmlFor="an-text" error={note.enabled && !note.text.trim() ? "Add the line shoppers will see, or switch the bar off." : undefined}><Input id="an-text" value={note.text} maxLength={160} onChange={(e) => setAnnouncement({ ...note, text: e.target.value })} /></Field></div>
+                      <Field label="Link" optional htmlFor="an-link" hint="A shop path such as /shop, or a full https:// address."><Input id="an-link" value={note.link} onChange={(e) => setAnnouncement({ ...note, link: e.target.value })} /></Field>
+                      <Field label="Tone" htmlFor="an-tone"><Select id="an-tone" value={note.tone} onChange={(e) => setAnnouncement({ ...note, tone: e.target.value as Announcement["tone"] })}><option value="ink">Ink</option><option value="brand">Brand</option><option value="accent">Accent</option></Select></Field>
+                      <Field label="Display order" htmlFor="an-pos" hint="0 shows above the header; 1 or more shows after that many homepage sections."><Input id="an-pos" inputMode="numeric" value={String(note.position ?? 0)} onChange={(e) => setAnnouncement({ ...note, position: Number(e.target.value.replace(/[^\d]/g, "") || 0) })} /></Field>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button size="sm" loading={savingAnnouncement} disabled={note.enabled && !note.text.trim()} onClick={() => void saveAnnouncement(note)}>Save announcement</Button>
+                      {announcement ? <Button size="sm" variant="ghost" onClick={() => { setAnnouncement(null); reload(); }}>Reset</Button> : null}
+                    </div>
+                  </div>
+                ) : null}
+              </section>
+            );
             const groupList = (data?.banners ?? []).filter((banner) => banner.placement === group.placement && (group.placement !== "home_strip" || banner.slot === group.slot)).sort((a, b) => a.position - b.position);
             return (
               <section key={`${group.placement}-${group.slot}`}>
                 <div className="mb-2 flex flex-wrap items-end justify-between gap-2 border-b border-[var(--line)] pb-2">
                   <div>
                     <h2 className="font-[var(--font-display)] text-base font-semibold">{group.label}</h2>
-                    <p className="text-xs text-[var(--muted)]">{group.hint}</p>
                   </div>
                   <Button size="sm" variant="ghost" onClick={() => setEditing({ banner: null, placement: group.placement, slot: group.slot })}>Add here</Button>
                 </div>
@@ -316,24 +358,15 @@ function BannerForm({ banner, placement, slot, onDone }: { banner: BannerRow | n
 interface SectionRow { id: string; key: string; label: string; heading: string; subheading: string; config: { limit?: number; items?: { title: string; body: string }[] }; position: number; is_enabled: number }
 
 export function HomepagePage() {
-  const { data, error, loading, reload } = useAsync<{ sections: SectionRow[]; announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } }>((signal) => get("/admin/homepage", signal), []);
+  const { data, error, loading, reload } = useAsync<{ sections: SectionRow[] }>((signal) => get("/admin/homepage", signal), []);
   const { push } = useToast();
   const [sections, setSections] = useState<SectionRow[] | null>(null);
-  const [announcement, setAnnouncement] = useState<{ enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error2, setError2] = useState<string | null>(null);
   const list = sections ?? data?.sections ?? [];
-  const note = announcement ?? data?.announcement ?? null;
-  const saveNote = async () => {
-    if (!note) return;
-    setBusy(true); setError2(null);
-    try { await put("/admin/homepage/announcement", note); push("Announcement saved"); reload(); }
-    catch (err) { setError2(err instanceof Error ? err.message : "Could not save the announcement."); }
-    finally { setBusy(false); }
-  };
   return (
-    <ConsolePage title="Homepage" intro="The order here is the order on the homepage. A heading you leave empty falls back to the shop's own words." actions={
-      <><Button size="sm" variant="ghost" onClick={() => { setSections(data?.sections ?? null); setAnnouncement(data?.announcement ?? null); }}>Reset</Button>
+    <ConsolePage title="Homepage" actions={
+      <><Button size="sm" variant="ghost" onClick={() => setSections(data?.sections ?? null)}>Reset</Button>
       <Button size="sm" loading={busy} onClick={async () => {
         setBusy(true); setError2(null);
         try {
@@ -346,7 +379,7 @@ export function HomepagePage() {
       <ErrorNote error={error} />
       {error2 ? <div className="mb-3"><ErrorNote error={new Error(error2)} /></div> : null}
       {loading && !data ? <Loading rows={5} /> : (
-        <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-3">
           <div className="space-y-2">
             {list.map((section, index) => (
               <section key={section.id} className="card p-3">
@@ -380,26 +413,6 @@ export function HomepagePage() {
                 ) : null}
               </section>
             ))}
-          </div>
-          <div className="space-y-2">
-            <section className="card p-3">
-              <h2 className="display text-lg">Announcement bar</h2>
-              <p className="text-xs text-[var(--muted)]">One line above the header. Leave it off unless there is something real to say. This is the only place it is edited; saving it does not touch the sections above.</p>
-              {note ? (
-                <div className="mt-2 space-y-2">
-                  <Switch checked={note.enabled} onChange={(checked) => setAnnouncement({ ...note, enabled: checked })} label="Show the bar" />
-                  <Field label="Text" htmlFor="an-text" error={note.enabled && !note.text.trim() ? "Add the line shoppers will see, or switch the bar off." : undefined}><Input id="an-text" value={note.text} onChange={(e) => setAnnouncement({ ...note, text: e.target.value })} maxLength={160} /></Field>
-                  <Field label="Link" optional htmlFor="an-link" hint="A shop path such as /shop, or a full https:// address."><Input id="an-link" value={note.link} onChange={(e) => setAnnouncement({ ...note, link: e.target.value })} /></Field>
-                  <Field label="Tone" htmlFor="an-tone"><Select id="an-tone" value={note.tone} onChange={(e) => setAnnouncement({ ...note, tone: e.target.value as "ink" | "brand" | "accent" })}><option value="ink">Ink</option><option value="brand">Brand</option><option value="accent">Accent</option></Select></Field>
-                  <Button size="sm" loading={busy} disabled={note.enabled && !note.text.trim()} onClick={() => void saveNote()}>Save announcement</Button>
-                </div>
-              ) : null}
-            </section>
-            <section className="card p-3 text-xs text-[var(--muted)]">
-              <p className="font-semibold text-[var(--ink)]">Publishing is instant</p>
-              <p className="mt-1">Sections that are switched off disappear from the homepage immediately. Empty sections hide themselves, so the shop never shows a blank shelf.</p>
-              <Link to="/" className="link mt-2 inline-block">View the homepage</Link>
-            </section>
           </div>
         </div>
       )}

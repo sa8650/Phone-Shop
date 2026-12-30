@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { ArrowUpRight, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ArrowUpRight, Heart, Loader2, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { ThemeChoices, ThemeMenu } from "./ThemeToggle";
 import { useSession } from "../lib/session";
 import { useScrollLock, useDebounced } from "../lib/hooks";
@@ -24,101 +25,231 @@ export function Mark({ logo, name }: { logo?: string | null; name: string }) {
   );
 }
 
+interface Suggestion {
+  products: ProductCardData[];
+  brands: { name: string; slug: string }[];
+  categories: { name: string; slug: string }[];
+}
+
+const POPULAR_SEARCHES = ["iPhone", "Samsung", "MacBook", "Power bank", "Smartwatch"];
+
 function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const debounced = useDebounced(query, 250);
-  const [result, setResult] = useState<{ products: ProductCardData[]; brands: { name: string; slug: string }[]; categories: { name: string; slug: string }[] } | null>(null);
+  const debounced = useDebounced(query, 220);
+  const [result, setResult] = useState<Suggestion | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [active, setActive] = useState(-1);
+  const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const shop = useSession().shop;
   useScrollLock(open);
+
   useEffect(() => {
-    if (!open) { setQuery(""); setResult(null); return; }
+    if (!open) { setQuery(""); setResult(null); setError(null); setActive(-1); return; }
+    const focus = requestAnimationFrame(() => input.current?.focus());
+    return () => cancelAnimationFrame(focus);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  const term = debounced.trim();
   useEffect(() => {
-    if (!open || debounced.trim().length < 2) { setResult(null); return; }
+    if (!open || term.length < 2) { setResult(null); setLoading(false); setError(null); setActive(-1); return; }
     const controller = new AbortController();
-    get<typeof result>(`/search/suggest?q=${encodeURIComponent(debounced.trim())}`, controller.signal).then(setResult).catch(() => undefined);
+    setLoading(true);
+    setError(null);
+    get<Suggestion>(`/search/suggest?q=${encodeURIComponent(term)}`, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setResult(data);
+        setActive(-1);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setResult(null);
+        setError(err instanceof Error ? err.message : "Search is unavailable right now.");
+        setLoading(false);
+      });
     return () => controller.abort();
-  }, [debounced, open]);
-  if (!open) return null;
+  }, [term, open]);
+
+  const items = useMemo(() => {
+    if (!result) return [];
+    return [
+      ...result.products.map((p) => ({ key: `p-${p.id}`, label: p.name, to: `/products/${p.slug}`, product: p })),
+      ...result.brands.map((b) => ({ key: `b-${b.slug}`, label: b.name, to: `/shop?brand=${encodeURIComponent(b.slug)}`, product: null })),
+      ...result.categories.map((c) => ({ key: `c-${c.slug}`, label: c.name, to: `/shop?category=${encodeURIComponent(c.slug)}`, product: null })),
+    ];
+  }, [result]);
+
+  useEffect(() => { setActive(-1); }, [query]);
+
+  const go = useCallback((to: string) => {
+    onClose();
+    navigate(to);
+  }, [navigate, onClose]);
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!query.trim()) return;
-    onClose();
-    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+    const value = query.trim();
+    if (!value) return;
+    if (active >= 0 && items[active]) { go(items[active]!.to); return; }
+    if (items.length === 1) { go(items[0]!.to); return; }
+    go(`/search?q=${encodeURIComponent(value)}`);
   };
-  return (
-    <div className="fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] p-3 backdrop-blur-sm sm:p-8" onClick={onClose} role="presentation">
-      <div className="mx-auto max-w-3xl rounded-[var(--radius)] bg-[var(--canvas)] p-4 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Search the shop">
-        <form onSubmit={submit} className="flex items-center gap-3 border-b border-[var(--ink)] pb-3">
-          <Search size={20} aria-hidden />
-          <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search phones, laptops, SKUs…" className="w-full bg-transparent text-lg outline-none placeholder:text-[var(--muted)]" aria-label="Search products" />
-          <button type="button" onClick={onClose} aria-label="Close search" className="rounded p-1 hover:bg-[var(--soft)]"><X size={18} /></button>
+
+  const onInputKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" && items.length) {
+      event.preventDefault();
+      setActive((current) => (current + 1) % items.length);
+    } else if (event.key === "ArrowUp" && items.length) {
+      event.preventDefault();
+      setActive((current) => (current <= 0 ? items.length - 1 : current - 1));
+    } else if (event.key === "Enter" && active >= 0 && items[active]) {
+      event.preventDefault();
+      go(items[active]!.to);
+    }
+  };
+
+  if (!open) return null;
+  const showResults = term.length >= 2 && !loading && !error && result;
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-start justify-center bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] px-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm sm:px-6 sm:pt-[8vh]"
+      onClick={onClose} role="presentation">
+      <div className="card flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden shadow-2xl sm:max-h-[min(34rem,84dvh)]"
+        onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Search the shop">
+        <form onSubmit={submit} className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] px-3 py-2">
+          <Search size={17} className="shrink-0 text-[var(--muted)]" aria-hidden />
+          <input ref={input} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onInputKey}
+            placeholder="Search phones, laptops, SKUs…" className="search-input min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--muted)]"
+            aria-label="Search products" role="combobox" aria-expanded={Boolean(showResults && items.length)}
+            aria-controls="search-results" aria-activedescendant={active >= 0 ? `search-option-${active}` : undefined} autoComplete="off" />
+          {loading ? <Loader2 size={15} className="shrink-0 animate-spin text-[var(--muted)]" aria-hidden /> : null}
+          <button type="button" onClick={onClose} aria-label="Close search" className="grid size-8 shrink-0 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--ink)]"><X size={16} /></button>
         </form>
-        <div className="pt-4">
-          {result?.products?.length ? (
-            <ul className="grid gap-1">
-              {result.products.map((p) => (
-                <li key={p.id}>
-                  <Link to={`/products/${p.slug}`} onClick={onClose} className="flex items-center gap-3 rounded-[calc(var(--radius)*0.6)] p-2 hover:bg-[var(--soft)]">
-                    {p.image ? <img src={p.image} alt="" className="size-12 rounded object-cover" /> : <span className="grid size-12 place-items-center rounded bg-[var(--card)] text-xs">—</span>}
+        <div id="search-results" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2" aria-live="polite">
+          {loading ? (
+            <div className="space-y-2 p-2" aria-busy="true"><div className="skeleton h-12" /><div className="skeleton h-12" /><div className="skeleton h-12" /></div>
+          ) : error ? (
+            <div className="px-3 py-6 text-center">
+              <p className="text-sm font-semibold">Search could not load</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">{error}</p>
+              <button type="button" className="link mt-2 text-xs" onClick={() => setQuery(query.trim() + " ")}>Try again</button>
+            </div>
+          ) : showResults && items.length ? (
+            <ul className="space-y-0.5" role="listbox" aria-label="Search suggestions">
+              {items.map((item, index) => (
+                <li key={item.key} id={`search-option-${index}`} role="option" aria-selected={active === index}>
+                  <button type="button" onMouseEnter={() => setActive(index)} onClick={() => go(item.to)}
+                    className={cx("flex w-full items-center gap-2.5 rounded-[calc(var(--radius)*0.6)] p-1.5 text-left transition-colors", active === index ? "bg-[var(--soft)]" : "hover:bg-[var(--soft)]")}>
+                    {item.product ? (
+                      item.product.image
+                        ? <img src={item.product.image} alt="" className="size-10 shrink-0 rounded object-cover" />
+                        : <span className="grid size-10 shrink-0 place-items-center rounded bg-[var(--soft)] text-[var(--muted)]">—</span>
+                    ) : (
+                      <span className="grid size-10 shrink-0 place-items-center rounded bg-[var(--soft)] text-[var(--muted)]"><Search size={14} aria-hidden /></span>
+                    )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{p.name}</span>
-                      <span className="block text-xs text-[var(--muted)]">{p.brand ?? p.category.name} · {p.condition === "used" ? "Pre-owned" : "New"}</span>
+                      <span className="block truncate text-sm font-semibold">{item.label}</span>
+                      <span className="block truncate text-xs text-[var(--muted)]">
+                        {item.product
+                          ? `${item.product.brand ?? item.product.category.name} · ${item.product.condition === "used" ? "Pre-owned" : "New"} · ${item.product.stock > 0 ? "In stock" : "Out of stock"}`
+                          : item.key.startsWith("b-") ? "Brand" : "Category"}
+                      </span>
                     </span>
-                    <span className="text-sm font-semibold tabular-nums">{money(p.price)}</span>
-                  </Link>
+                    {item.product ? (
+                      <span className="shrink-0 text-sm font-semibold tabular-nums">{money(item.product.price, shop.currency.symbol, shop.currency.decimals)}</span>
+                    ) : <ArrowUpRight size={14} className="shrink-0 text-[var(--muted)]" aria-hidden />}
+                  </button>
                 </li>
               ))}
+              <li className="border-t border-[var(--line)] pt-1">
+                <button type="button" onClick={() => go(`/search?q=${encodeURIComponent(term)}`)} className="w-full rounded-[calc(var(--radius)*0.6)] px-2 py-2 text-left text-xs font-semibold text-[var(--brand)] hover:bg-[var(--soft)]">
+                  See all results for “{term}”
+                </button>
+              </li>
             </ul>
-          ) : debounced.trim().length >= 2 ? <p className="px-2 py-6 text-sm text-[var(--muted)]">Nothing matched “{debounced.trim()}”. Try a brand or a model.</p> : (
-            <div className="space-y-3 px-2 py-4">
-              <p className="mono text-[var(--muted)]">Popular searches</p>
-              <div className="flex flex-wrap gap-2">
-                {["iPhone", "Samsung", "MacBook", "Power bank", "Smartwatch"].map((term) => (
-                  <button key={term} type="button" className="chip" onClick={() => setQuery(term)}>{term}</button>
+          ) : showResults ? (
+            <div className="px-3 py-7 text-center">
+              <p className="text-sm font-semibold">Nothing matched “{term}”</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">Try a brand, a model or a SKU.</p>
+            </div>
+          ) : (
+            <div className="space-y-2 p-1">
+              <p className="mono px-2 text-[var(--muted)]">Popular searches</p>
+              <div className="flex flex-wrap gap-1.5 px-2 pb-1">
+                {POPULAR_SEARCHES.map((t) => (
+                  <button key={t} type="button" className="chip min-h-8" onClick={() => { setQuery(t); input.current?.focus(); }}>{t}</button>
                 ))}
               </div>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 function MobileMenu({ open, onClose, site, signedIn }: { open: boolean; onClose: () => void; site: SessionData["site"]; signedIn: boolean }) {
   useScrollLock(open);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-[var(--canvas)] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-      <div className="flex min-h-dvh flex-col p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      <button type="button" className="absolute inset-0 bg-[color-mix(in_srgb,var(--ink)_50%,transparent)]" aria-label="Close menu" onClick={onClose} />
+      <div className="relative flex h-dvh w-[min(20rem,88vw)] flex-col overflow-y-auto overscroll-contain bg-[var(--canvas)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
         <div className="flex items-center justify-between gap-3">
           <Mark logo={site.logo} name={site.name} />
           <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--line)]"><X size={20} /></button>
         </div>
-        <nav className="mt-8 grid gap-1">
-          <Link to="/shop" onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">All products</Link>
+        <nav className="mt-7 grid gap-0.5">
+          <Link to="/shop" onClick={onClose} className="display border-b border-[var(--line)] py-3 text-xl">All products</Link>
           {site.navigation.header.map((link) => (
-            <Link key={link.href} to={link.href} onClick={onClose} className="display border-b border-[var(--line)] py-3 text-2xl">{link.label}</Link>
+            <Link key={link.href} to={link.href} onClick={onClose} className="display border-b border-[var(--line)] py-3 text-xl">{link.label}</Link>
           ))}
         </nav>
-        <div className="mt-6 grid gap-2 text-sm">
-          <Link to={signedIn ? "/account" : "/login"} onClick={onClose} className="link-quiet">{signedIn ? "Your account" : "Sign in"}</Link>
-          <Link to="/track-order" onClick={onClose} className="link-quiet">Track an order</Link>
-          <Link to="/wishlist" onClick={onClose} className="link-quiet">Wishlist</Link>
-          <Link to="/faq" onClick={onClose} className="link-quiet">FAQs</Link>
-          <Link to="/contact" onClick={onClose} className="link-quiet">Contact us</Link>
+        <div className="mt-5 grid gap-1 text-sm">
+          <Link to={signedIn ? "/account" : "/login"} onClick={onClose} className="link-quiet py-2">{signedIn ? "Your account" : "Sign in"}</Link>
+          <Link to="/track-order" onClick={onClose} className="link-quiet py-2">Track an order</Link>
+          <Link to="/wishlist" onClick={onClose} className="link-quiet py-2">Wishlist</Link>
+          <Link to="/faq" onClick={onClose} className="link-quiet py-2">FAQs</Link>
+          <Link to="/contact" onClick={onClose} className="link-quiet py-2">Contact us</Link>
         </div>
-        <div className="mt-auto pt-8">
+        <div className="mt-auto pt-7">
           <p className="mono mb-2 text-[var(--muted)]">Theme</p>
           <ThemeChoices className="w-full" />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
+}
+
+/** The announcement bar is ordered alongside banners; only one bar is shown, at its saved position. */
+function AnnouncementBar({ announcement }: { announcement: SessionData["site"]["navigation"]["announcement"] }) {
+  if (!announcement.enabled || !announcement.text) return null;
+  const className = "block text-center text-[0.78rem] font-semibold tracking-wide";
+  const style = {
+    background: announcement.tone === "brand" ? "var(--brand)" : announcement.tone === "accent" ? "var(--accent)" : "var(--ink)",
+    color: announcement.tone === "accent" ? "var(--ink)" : "var(--canvas)",
+  };
+  const body = <span className="wrap block py-2">{announcement.text}</span>;
+  return /^https?:\/\//i.test(announcement.link)
+    ? <div className={className} style={style}><a href={announcement.link} target="_blank" rel="noopener noreferrer">{body}</a></div>
+    : <Link to={announcement.link || "/shop"} className={className} style={style}>{body}</Link>;
 }
 
 export function Header() {
@@ -130,18 +261,11 @@ export function Header() {
   const announcement = site.navigation.announcement;
   return (
     <header className="no-print sticky top-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_92%,transparent)] backdrop-blur-md">
-      {announcement.enabled && announcement.text ? (() => {
-        const className = "block text-center text-[0.78rem] font-semibold tracking-wide";
-        const style = { background: announcement.tone === "brand" ? "var(--brand)" : announcement.tone === "accent" ? "var(--accent)" : "var(--ink)", color: announcement.tone === "accent" ? "var(--ink)" : "var(--canvas)" };
-        const body = <span className="wrap block py-2">{announcement.text}</span>;
-        return /^https?:\/\//i.test(announcement.link)
-          ? <a href={announcement.link} className={className} style={style} target="_blank" rel="noopener noreferrer">{body}</a>
-          : <Link to={announcement.link || "/shop"} className={className} style={style}>{body}</Link>;
-      })() : null}
+      {(announcement.position ?? 0) <= 0 ? <AnnouncementBar announcement={announcement} /> : null}
       <div className="wrap">
         <div className={cx("flex items-center gap-2 py-3 sm:gap-3 sm:py-3.5", site.headerLayout === "centered" ? "md:justify-center" : "justify-between")}>
           <div className="flex min-w-0 items-center gap-2">
-            <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" className="rounded p-1.5 lg:hidden"><Menu size={22} /></button>
+            <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} className="grid size-9 place-items-center rounded-full lg:hidden"><Menu size={22} /></button>
             <Link to="/" aria-label={`${site.name} home`} className="min-w-0"><Mark logo={site.logo} name={site.name} /></Link>
           </div>
           {site.headerLayout === "centered" ? (
@@ -181,6 +305,7 @@ export function Header() {
           </nav>
         ) : null}
       </div>
+      {(announcement.position ?? 0) > 0 ? <AnnouncementBar announcement={announcement} /> : null}
       <SearchPanel open={search} onClose={() => setSearch(false)} />
       <MobileMenu open={menu} onClose={() => setMenu(false)} site={site} signedIn={Boolean(user)} />
     </header>
