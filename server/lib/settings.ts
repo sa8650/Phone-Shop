@@ -28,7 +28,8 @@ export async function getSettings(db: Db, fresh = false): Promise<AllSettings> {
     site: merge(DEFAULT_SETTINGS.site, stored.site),
     shop: merge(DEFAULT_SETTINGS.shop, stored.shop),
   };
-  cache = { value, expires: Date.now() + 15_000 };
+  // Short enough that a saved name or colour shows up on the next page view in every isolate.
+  cache = { value, expires: Date.now() + 5_000 };
   return value;
 }
 

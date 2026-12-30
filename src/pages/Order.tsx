@@ -64,7 +64,7 @@ export function OrderPage() {
 
       <div className="mt-4 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
-          <section className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <section className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <h2 className="display text-lg">Progress</h2>
             {exceptional ? (
               <div className="mt-3 flex items-center gap-2 text-sm"><Pill value={order.status} label={order.statusLabel} /><span className="text-[var(--muted)]">{order.cancelReason ? `Reason: ${order.cancelReason.replace(/_/g, " ")}` : "This order left the normal journey."}</span></div>
@@ -97,7 +97,7 @@ export function OrderPage() {
             ) : <p className="mt-4 text-xs text-[var(--muted)]">No courier details yet. They appear here once our staff dispatch the parcel.</p>}
           </section>
 
-          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <div className="flex items-center justify-between"><h2 className="display text-lg">Items</h2><span className="mono text-[var(--muted)]">{items.length} line{items.length === 1 ? "" : "s"}</span></div>
             <ul className="mt-3 divide-y divide-[var(--line)]">
               {items.map((item) => (
@@ -130,7 +130,7 @@ export function OrderPage() {
             </dl>
           </section>
 
-          <section className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <section className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             <h2 className="display text-lg">History</h2>
             <ol className="mt-3 space-y-3">
               {events.map((event) => (
@@ -149,7 +149,7 @@ export function OrderPage() {
 
         <aside className="space-y-3">
           {order.canCancel ? (
-            <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <h2 className="display text-lg">Need to cancel?</h2>
               <p className="mt-1 text-xs text-[var(--muted)]">The shop allows cancelling until the parcel is handed to the courier. Stock returns to the shelf immediately.</p>
               <Button variant="ghost" className="mt-3 w-full" onClick={() => setCancelOpen(true)}><X size={15} /> Cancel this order</Button>
@@ -157,14 +157,14 @@ export function OrderPage() {
           ) : null}
 
           {["unpaid", "partially_paid", "failed", "cod_due"].includes(order.paymentStatus) && ["pending", "awaiting_payment", "payment_verification"].includes(order.status) ? (
-            <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <h2 className="display text-lg">Payment</h2>
               <p className="mt-1 text-xs text-[var(--muted)]">{order.paymentMethod === "cod" ? `Cash on delivery${order.advanceExpected ? `, with ${money(order.advanceExpected)} due up front` : ""}.` : "Send the money, then record the transaction ID here."}</p>
               <Button className="mt-3 w-full" onClick={() => setPayOpen(true)}>Record a payment</Button>
             </div>
           ) : null}
 
-          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
             <h2 className="display text-lg">Payments</h2>
             <ul className="mt-2 space-y-2 text-sm">
               {payments.map((payment) => (
@@ -181,7 +181,7 @@ export function OrderPage() {
             </ul>
           </div>
 
-          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
             <h2 className="display text-lg">Delivery to</h2>
             {order.customer ? (
               <address className="mt-2 space-y-0.5 text-sm not-italic">
@@ -198,7 +198,7 @@ export function OrderPage() {
             {order.notes ? <p className="mt-2 rounded bg-[var(--soft)] p-2 text-xs">{order.notes}</p> : null}
           </div>
 
-          <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 text-sm">
+          <div className="no-print rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 text-sm">
             <p className="font-semibold">Need help with this order?</p>
             <p className="mt-1 text-xs text-[var(--muted)]">Quote {order.number} so we can find it straight away.</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -326,7 +326,7 @@ export function TrackOrderPage() {
         </form>
         <p className="mt-3 text-xs text-[var(--muted)]">Lost the number? <Link to="/contact" className="link">Message us</Link> with the phone number you ordered with.</p>
       </div>
-      <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+      <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5">
         <div className="flex items-center gap-2"><RotateCcw size={16} className="text-[var(--brand)]" /><p className="font-semibold">What you will see</p></div>
         <ul className="mt-3 space-y-3 text-sm">
           <li className="flex gap-2"><Check size={15} className="mt-0.5 text-[var(--ok)]" /> The real status our team recorded, with times.</li>

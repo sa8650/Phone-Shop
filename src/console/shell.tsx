@@ -6,10 +6,11 @@ import {
   ReceiptText, RotateCcw, ShieldCheck, ShoppingBag, Star, Store, Tags, TicketPercent, Users, X,
 } from "lucide-react";
 import { post } from "../lib/api";
-import { useAsync, useDocumentTitle } from "../lib/hooks";
+import { useAsync, useDocumentTitle, useScrollLock } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { dateTime } from "../lib/format";
 import { Loading, cx } from "../components/ui";
+import { ThemeChoices, ThemeMenu } from "../components/ThemeToggle";
 
 interface NavItem { to: string; label: string; icon: React.ReactNode; permission?: string; badge?: keyof Badges }
 interface Badges { payments: number; reviews: number; messages: number; returns: number; notifications: number }
@@ -57,6 +58,7 @@ export function ConsoleShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menu, setMenu] = useState(false);
+  useScrollLock(menu);
   const [bell, setBell] = useState(false);
   useDocumentTitle(`Console · ${site.name}`);
 
@@ -91,11 +93,20 @@ export function ConsoleShell() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--soft)] lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className={cx("fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto bg-[var(--ink)] px-3 py-4 text-white transition-transform lg:static lg:z-auto lg:w-auto lg:translate-x-0", menu ? "translate-x-0" : "-translate-x-full")}>
-        <div className="flex items-center justify-between px-2">
-          <Link to="/console" className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded bg-[var(--accent)] text-sm font-black text-[var(--ink)]">V</span><span className="text-sm font-bold">{site.name} console</span></Link>
-          <button className="lg:hidden" onClick={() => setMenu(false)} aria-label="Close menu"><X size={18} /></button>
+    <div className="console-shell min-h-dvh bg-[var(--soft)] lg:grid lg:h-dvh lg:grid-cols-[256px_minmax(0,1fr)] lg:overflow-hidden">
+      {/* The sidebar is its own scroll container on desktop, so the content pane never moves with it. */}
+      <aside className={cx(
+        "no-print fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-[var(--inverse-bg)] px-3 py-4 text-[var(--inverse-fg)] transition-transform duration-200 lg:static lg:z-auto lg:h-dvh lg:w-auto lg:max-w-none lg:translate-x-0",
+        menu ? "translate-x-0" : "-translate-x-full",
+      )} aria-label="Console navigation">
+        <div className="flex items-center justify-between gap-2 px-2">
+          <Link to="/console" className="flex min-w-0 items-center gap-2">
+            {site.logo
+              ? <img src={site.logo} alt={site.name} className="h-7 w-auto max-w-[7rem] object-contain" />
+              : <span className="grid size-8 shrink-0 place-items-center rounded bg-[var(--accent)] text-sm font-black text-[#0d1014]">{(site.name || "V").slice(0, 1).toUpperCase()}</span>}
+            <span className="min-w-0 truncate text-sm font-bold">{site.name} console</span>
+          </Link>
+          <button className="grid size-8 shrink-0 place-items-center rounded hover:bg-white/10 lg:hidden" onClick={() => setMenu(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
         <nav className="mt-5 space-y-4">
           {GROUPS.map((group) => {
@@ -122,16 +133,21 @@ export function ConsoleShell() {
           <Link to="/" className="flex items-center gap-2 rounded px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white"><ArrowLeft size={15} /> Back to the shop</Link>
           <button className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white" onClick={async () => { await signOut(); navigate("/login"); }}><LogOut size={15} /> Sign out</button>
         </div>
+        <div className="mt-auto pt-4">
+          <p className="mb-2 px-2 text-[0.65rem] font-semibold uppercase tracking-widest text-white/40">Theme</p>
+          <ThemeChoices tone="dark" />
+        </div>
       </aside>
-      {menu ? <button className="fixed inset-0 z-40 bg-black/40 lg:hidden" aria-label="Close menu" onClick={() => setMenu(false)} /> : null}
+      {menu ? <button type="button" className="fixed inset-0 z-40 bg-black/50 lg:hidden" aria-label="Close menu" onClick={() => setMenu(false)} /> : null}
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--canvas)]/95 px-4 py-2.5 backdrop-blur">
+      <div className="console-pane flex min-h-dvh min-w-0 flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+        <header className="no-print sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--canvas)_95%,transparent)] px-3 py-2.5 backdrop-blur sm:px-4">
           <div className="flex items-center gap-2">
-            <button className="lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={20} /></button>
+            <button className="grid size-8 place-items-center rounded hover:bg-[var(--soft)] lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><Menu size={20} /></button>
             <div className="hidden text-xs text-[var(--muted)] sm:block">{user.roleName ?? "Staff"} · signed in as {user.email}</div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="sm:hidden"><ThemeMenu /></div>
             {can(user.permissions, "orders.view") ? <Link to="/console/orders?status=attention" className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--ink)] sm:flex"><AlertTriangle size={13} className="text-[var(--danger)]" /> Needs attention</Link> : null}
             <div className="relative">
               <button className="flex items-center gap-1.5 rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--ink)]" onClick={() => setBell((open) => !open)} aria-expanded={bell}>
@@ -155,10 +171,10 @@ export function ConsoleShell() {
                 </div>
               ) : null}
             </div>
-            <Link to="/account" className="grid size-7 place-items-center rounded-full bg-[var(--ink)] text-[0.7rem] font-bold text-white">{user.fullName.slice(0, 1)}</Link>
+            <Link to="/account" className="grid size-8 place-items-center rounded-full bg-[var(--inverse-bg)] text-[0.7rem] font-bold text-[var(--inverse-fg)]" aria-label="Your account">{user.fullName.slice(0, 1)}</Link>
           </div>
         </header>
-        <main className="min-w-0 px-4 py-5"><Outlet /></main>
+        <main className="min-w-0 flex-1 px-3 py-5 sm:px-4 lg:overflow-y-auto lg:overscroll-contain"><Outlet /></main>
       </div>
     </div>
   );

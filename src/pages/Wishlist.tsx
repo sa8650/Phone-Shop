@@ -41,7 +41,7 @@ export function WishlistPage() {
           remote.data?.items.length ? (
             <ul className="space-y-2">
               {remote.data.items.map((item) => (
-                <li key={item.product_id} className="flex flex-wrap items-center gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-3">
+                <li key={item.product_id} className="flex flex-wrap items-center gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3">
                   <Link to={`/products/${item.slug}`} className="shrink-0">
                     {item.image ? <img src={item.image} alt="" className="size-20 rounded-[calc(var(--radius)*0.6)] object-cover" /> : <div className="grid size-20 place-items-center rounded-[calc(var(--radius)*0.6)] bg-[var(--soft)] text-[var(--muted)]"><ShoppingBag size={20} /></div>}
                   </Link>
@@ -65,7 +65,7 @@ export function WishlistPage() {
           guest.data?.products.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {guest.data.products.map((product) => (
-                <li key={product.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-3">
+                <li key={product.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3">
                   <Link to={`/products/${product.slug}`}>
                     {product.image ? <img src={product.image} alt="" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*0.6)] object-cover" /> : null}
                     <p className="mt-2 text-sm font-semibold">{product.name}</p>

@@ -77,23 +77,24 @@ export function ProductPage() {
 
       <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         <div>
-          <div className="relative overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-white">
+          <div className="relative overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
             <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
               <ConditionTag condition={product.condition} grade={product.grade} />
               {product.badge ? <span className="chip">{product.badge}</span> : null}
             </div>
             {product.images.length ? (
-              <img src={product.images[image]?.url} alt={product.images[image]?.alt ?? product.name} className="aspect-square w-full object-contain p-4 sm:p-8" />
+              <img src={product.images[image]?.url} alt={product.images[image]?.alt ?? product.name}
+                className="mx-auto aspect-[4/3] max-h-[18rem] w-full object-contain p-3 sm:max-h-[24rem] sm:p-6 lg:max-h-[26rem]" />
             ) : (
-              <div className="grid aspect-square place-items-center text-sm text-[var(--muted)]">No photo yet</div>
+              <div className="grid aspect-[4/3] max-h-[18rem] place-items-center text-sm text-[var(--muted)] sm:max-h-[24rem]">No photo yet</div>
             )}
           </div>
           {product.images.length > 1 ? (
             <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">
               {product.images.map((photo, index) => (
                 <button key={photo.id} onClick={() => setImage(index)} aria-label={`Photo ${index + 1}`} aria-current={image === index}
-                  className={cx("size-16 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.45)] border bg-white", image === index ? "border-[var(--ink)]" : "border-[var(--line)]")}>
-                  <img src={photo.url} alt="" className="size-full object-cover" />
+                  className={cx("size-14 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.45)] border bg-[var(--card)] p-1 sm:size-16", image === index ? "border-[var(--ink)]" : "border-[var(--line)]")}>
+                  <img src={photo.url} alt="" className="size-full object-contain" />
                 </button>
               ))}
             </div>
@@ -101,7 +102,7 @@ export function ProductPage() {
 
           <section className="mt-6">
             <h2 className="mono mb-2 text-[var(--muted)]">Specifications</h2>
-            <div className="divide-y divide-[var(--line)] rounded-[var(--radius)] border border-[var(--line)] bg-white">
+            <div className="divide-y divide-[var(--line)] rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
               {groups.map(([group, specs]) => (
                 <div key={group} className="p-4">
                   <p className="text-sm font-semibold">{group}</p>
@@ -130,7 +131,7 @@ export function ProductPage() {
             <span className={cx("text-xs font-semibold", out ? "text-[var(--danger)]" : "text-[var(--ok)]")}>{out ? "Out of stock" : product.stock <= 3 ? `Only ${product.stock} left` : "In stock"}</span>
           </div>
 
-          <div className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+          <div className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <Price minor={variant?.price ?? product.price} compareAt={variant?.compareAt ?? product.compareAt} symbol={shop.currency.symbol} decimals={shop.currency.decimals} className="text-2xl" />
               {variant?.onSale && variant.saleEndsAt ? <span className="chip chip-brand">Offer ends {dateOnly(variant.saleEndsAt)}</span> : null}
@@ -143,7 +144,7 @@ export function ProductPage() {
                 <div className="flex flex-wrap gap-2">
                   {product.variants.map((option) => (
                     <button key={option.id} type="button" onClick={() => { setVariantId(option.id); setQuantity(1); }} disabled={option.stock <= 0}
-                      className={cx("rounded-[calc(var(--radius)*0.55)] border px-3 py-2 text-left text-sm", variant?.id === option.id ? "border-[var(--ink)] bg-[var(--soft)]" : "border-[var(--line-strong)] bg-white hover:border-[var(--ink)]", option.stock <= 0 && "opacity-50")}>
+                      className={cx("rounded-[calc(var(--radius)*0.55)] border px-3 py-2 text-left text-sm", variant?.id === option.id ? "border-[var(--ink)] bg-[var(--soft)]" : "border-[var(--line-strong)] bg-[var(--card)] hover:border-[var(--ink)]", option.stock <= 0 && "opacity-50")}>
                       <span className="block font-semibold">{option.name}</span>
                       <span className="block text-xs text-[var(--muted)]">{option.stock > 0 ? money(option.price, shop.currency.symbol) : "Sold out"}</span>
                     </button>
@@ -169,10 +170,10 @@ export function ProductPage() {
           </div>
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-white p-3"><ShieldCheck size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{warranty}</p><p className="text-[0.7rem] text-[var(--muted)]">Claims are handled by this shop, not a call centre.</p></div></div>
-            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-white p-3"><Truck size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">Delivery {shop.delivery.estimate.minDays}–{shop.delivery.estimate.maxDays} days</p><p className="text-[0.7rem] text-[var(--muted)]">Fee shown at checkout for your district.</p></div></div>
-            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-white p-3"><RefreshCcw size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{shop.afterSales.returnWindowDays}-day returns</p><p className="text-[0.7rem] text-[var(--muted)]">Unused, with the box and accessories.</p></div></div>
-            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-white p-3"><Box size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{product.accessoriesIncluded || (product.hasOriginalBox ? "Original box included" : "What is in the box is listed")}</p><p className="text-[0.7rem] text-[var(--muted)]">{product.hasOriginalBox ? "Original box included." : "Ask us for the exact box contents."}</p></div></div>
+            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><ShieldCheck size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{warranty}</p><p className="text-[0.7rem] text-[var(--muted)]">Claims are handled by this shop, not a call centre.</p></div></div>
+            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><Truck size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">Delivery {shop.delivery.estimate.minDays}–{shop.delivery.estimate.maxDays} days</p><p className="text-[0.7rem] text-[var(--muted)]">Fee shown at checkout for your district.</p></div></div>
+            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><RefreshCcw size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{shop.afterSales.returnWindowDays}-day returns</p><p className="text-[0.7rem] text-[var(--muted)]">Unused, with the box and accessories.</p></div></div>
+            <div className="flex items-start gap-2 rounded-[calc(var(--radius)*0.7)] border border-[var(--line)] bg-[var(--card)] p-3"><Box size={16} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-xs font-semibold">{product.accessoriesIncluded || (product.hasOriginalBox ? "Original box included" : "What is in the box is listed")}</p><p className="text-[0.7rem] text-[var(--muted)]">{product.hasOriginalBox ? "Original box included." : "Ask us for the exact box contents."}</p></div></div>
           </div>
 
           {product.condition === "used" ? (
@@ -203,7 +204,7 @@ export function ProductPage() {
         </div>
         {data.reviews.length ? (
           <div className="mt-4 grid gap-4 lg:grid-cols-[240px_1fr]">
-            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <p className="display text-4xl">{product.rating.average.toFixed(1)}</p>
               <Stars value={product.rating.average} count={product.rating.count} />
               <ul className="mt-3 space-y-1.5 text-xs">
@@ -222,7 +223,7 @@ export function ProductPage() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {data.reviews.map((review) => (
-                <figure key={review.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+                <figure key={review.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
                   <div className="flex items-center justify-between"><Stars value={review.rating} /><span className="text-xs text-[var(--muted)]">{dateOnly(review.created_at)}</span></div>
                   {review.title ? <p className="mt-2 text-sm font-semibold">{review.title}</p> : null}
                   <blockquote className="mt-1 text-sm leading-relaxed">{review.body}</blockquote>
@@ -240,7 +241,7 @@ export function ProductPage() {
       {product.related.length ? (
         <section className="mt-12">
           <h2 className="display mb-4 text-2xl">Others in {product.category.name}</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
             {product.related.slice(0, 4).map((related) => <ProductCard key={related.id} product={related} compact />)}
           </div>
         </section>

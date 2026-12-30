@@ -64,14 +64,14 @@ export function AccountPage() {
             <ul className="space-y-1">
               {TABS.map((item) => (
                 <li key={item.id}>
-                  <Link to={`/account/${item.id}`} className={cx("flex items-center justify-between rounded-[calc(var(--radius)*0.6)] px-3 py-2 text-sm", active === item.id ? "bg-[var(--ink)] font-semibold text-[var(--canvas)]" : "hover:bg-white")}>
+                  <Link to={`/account/${item.id}`} className={cx("flex items-center justify-between rounded-[calc(var(--radius)*0.6)] px-3 py-2 text-sm", active === item.id ? "bg-[var(--ink)] font-semibold text-[var(--canvas)]" : "hover:bg-[var(--soft)]")}>
                     {item.label}
                     {item.id === "notifications" && counts.notifications ? <span className="chip chip-accent">{counts.notifications}</span> : null}
                   </Link>
                 </li>
               ))}
             </ul>
-            <div className="mt-4 rounded-[var(--radius)] border border-[var(--line)] bg-white p-3 text-xs text-[var(--muted)]">
+            <div className="mt-4 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3 text-xs text-[var(--muted)]">
               <p className="font-semibold text-[var(--ink)]">Need a hand?</p>
               <p className="mt-1">Orders, returns and warranty claims are all handled by us, not a call centre.</p>
               <Link to="/contact" className="link mt-2 inline-block">Message the shop</Link>
@@ -105,7 +105,7 @@ function Overview() {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map((stat) => (
-          <Link key={stat.label} to={stat.href} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-3 hover:border-[var(--ink)]">
+          <Link key={stat.label} to={stat.href} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-3 hover:border-[var(--ink)]">
             <span className="text-[var(--muted)]">{stat.icon}</span>
             <p className="display mt-2 text-3xl">{stat.value}</p>
             <p className="text-xs text-[var(--muted)]">{stat.label}</p>
@@ -113,7 +113,7 @@ function Overview() {
         ))}
       </div>
 
-      <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+      <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
         <div className="flex items-center justify-between"><h2 className="display text-lg">Recent orders</h2><Link to="/account/orders" className="text-xs font-semibold link">All orders</Link></div>
         {data.recentOrders.length ? (
           <ul className="mt-3 divide-y divide-[var(--line)]">
@@ -131,11 +131,11 @@ function Overview() {
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+        <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
           <h2 className="display text-lg">Profile</h2>
           <ProfileForm profile={data.profile} />
         </section>
-        <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+        <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
           <h2 className="display text-lg">Latest updates</h2>
           {data.notifications.length ? (
             <ul className="mt-2 space-y-2 text-sm">
@@ -188,7 +188,7 @@ function Orders() {
         <>
           <ul className="space-y-2">
             {data.items.map((order) => (
-              <li key={order.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+              <li key={order.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <Link to={`/orders/${order.order_number}`} className="text-sm font-semibold hover:text-[var(--brand)]">{order.order_number}</Link>
@@ -228,7 +228,7 @@ function Addresses() {
       {loading && !data ? <Loading rows={3} /> : data?.addresses.length ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {data.addresses.map((address) => (
-            <div key={address.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <div key={address.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold">{address.label || "Address"} {address.is_default ? <span className="chip chip-brand ml-1">Default</span> : null}</p>
                 <MapPin size={15} className="text-[var(--muted)]" />
@@ -298,7 +298,7 @@ function Reviews() {
     <div className="space-y-5">
       <h2 className="display text-xl">Reviews</h2>
       {eligible.data?.eligible.length ? (
-        <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+        <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
           <p className="mono text-[var(--muted)]">Waiting for your words</p>
           <ul className="mt-2 divide-y divide-[var(--line)]">
             {eligible.data.eligible.map((item) => (
@@ -317,7 +317,7 @@ function Reviews() {
       {reviews.loading && !reviews.data ? <Loading rows={3} /> : reviews.data?.reviews.length ? (
         <ul className="space-y-2">
           {reviews.data.reviews.map((review) => (
-            <li key={review.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <li key={review.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link to={`/products/${review.slug}`} className="text-sm font-semibold hover:text-[var(--brand)]">{review.product}</Link>
                 <Pill value={review.status} />
@@ -368,7 +368,7 @@ function Notifications() {
       {loading && !data ? <Loading rows={3} /> : data?.notifications.length ? (
         <ul className="space-y-2">
           {data.notifications.map((note) => (
-            <li key={note.id} className={cx("rounded-[var(--radius)] border p-4", note.read_at ? "border-[var(--line)] bg-white" : "border-[var(--ink)] bg-[var(--soft)]")}>
+            <li key={note.id} className={cx("rounded-[var(--radius)] border p-4", note.read_at ? "border-[var(--line)] bg-[var(--card)]" : "border-[var(--ink)] bg-[var(--soft)]")}>
               <div className="flex items-start justify-between gap-2">
                 <div><p className="text-sm font-semibold">{note.title}</p><p className="text-xs text-[var(--muted)]">{note.body}</p></div>
                 <span className="mono shrink-0 text-[var(--muted)]">{dateOnly(note.created_at)}</span>
@@ -393,7 +393,7 @@ function Security() {
   const [closeForm, setCloseForm] = useState({ password: "", confirm: false });
   return (
     <div className="space-y-4">
-      <section className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+      <section className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
         <h2 className="display text-xl">Password</h2>
         <p className="mt-1 text-xs text-[var(--muted)]">Changing the password signs out every other device but keeps this one.</p>
         <form className="mt-3 grid max-w-md gap-3" onSubmit={async (event) => {
@@ -409,7 +409,7 @@ function Security() {
         </form>
       </section>
 
-      <section className="rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-white p-4">
+      <section className="rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--card)] p-4">
         <h2 className="display text-xl">Close the account</h2>
         <p className="mt-1 text-xs text-[var(--muted)]">Orders stay for tax and warranty records, but they stop pointing at you. Log in again any time to order as a guest.</p>
         {closing ? (

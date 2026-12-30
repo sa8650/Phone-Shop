@@ -46,7 +46,7 @@ export function CartPage() {
           action={<Link to="/shop" className="btn btn-primary">Start shopping <ArrowRight size={15} /></Link>} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+          <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
             {data.items.map((line) => (
               <CartLineItem key={line.variantId} line={line} busy={busy}
                 onQuantity={(quantity) => void run(() => api(`/cart/items/${line.variantId}`, { method: "PATCH", body: { quantity } }))}
@@ -59,7 +59,7 @@ export function CartPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 sm:p-5">
+            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
               <h2 className="display text-lg">Order summary</h2>
               <dl className="mt-3 space-y-1.5 text-sm">
                 <div className="flex justify-between"><dt className="text-[var(--muted)]">Subtotal</dt><dd className="tabular-nums">{new Intl.NumberFormat("en-IN").format(data.subtotal / 100)} {shop.currency.symbol}</dd></div>
@@ -75,7 +75,7 @@ export function CartPage() {
               <p className="mt-2 text-center text-[0.7rem] text-[var(--muted)]">You can review everything once more before paying.</p>
             </div>
 
-            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+            <div className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
               <p className="mono mb-2 text-[var(--muted)]">Deliver to</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <select value={district} onChange={(e) => changeDistrict(e.target.value)} aria-label="Delivery district" className="select">
@@ -90,7 +90,7 @@ export function CartPage() {
               {method === "pickup" ? <p className="field-hint">{data.pickup.location} · {data.pickup.hours}. {data.pickup.instructions}</p> : <p className="field-hint">The delivery fee is charged once, for the whole parcel.</p>}
             </div>
 
-            <form className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { await post("/cart/coupon", { code: coupon }); setCoupon(""); }, "Coupon applied"); }}>
+            <form className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { await post("/cart/coupon", { code: coupon }); setCoupon(""); }, "Coupon applied"); }}>
               <label htmlFor="coupon" className="mono mb-2 block text-[var(--muted)]">Coupon</label>
               <div className="flex gap-2">
                 <input id="coupon" value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} placeholder="SAVE10" className="input" />

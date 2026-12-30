@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router";
 import { Footer, Header, StoreLayout } from "./components/Chrome";
 import { SessionProvider, useSession } from "./lib/session";
 import { ToastProvider } from "./lib/toast";
+import { ThemeProvider } from "./lib/theme";
 import { WishlistProvider } from "./lib/wishlist";
 import { HomePage } from "./pages/Home";
 import { ShopPage } from "./pages/Shop";
@@ -56,6 +57,7 @@ export function App() {
   return (
     <BrowserRouter>
       <SessionProvider>
+        <ThemeProvider>
         <ToastProvider>
           <WishlistProvider>
             <ScrollToTop />
@@ -90,6 +92,7 @@ export function App() {
             </Routes>
           </WishlistProvider>
         </ToastProvider>
+        </ThemeProvider>
       </SessionProvider>
     </BrowserRouter>
   );

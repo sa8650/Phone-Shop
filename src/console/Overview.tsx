@@ -41,7 +41,7 @@ export function DashboardPage() {
       {loading && !data ? <Loading rows={6} /> : !data ? null : (
         <div className="space-y-4">
           {data.pendingMigrations.length ? (
-            <div className="rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-white p-3 text-sm">
+            <div className="rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--card)] p-3 text-sm">
               <p className="flex items-center gap-2 font-semibold"><CircleAlert size={15} className="text-[var(--danger)]" /> {data.pendingMigrations.length} migration{data.pendingMigrations.length === 1 ? "" : "s"} still to run</p>
               <p className="mt-1 text-xs text-[var(--muted)]">Run <span className="mono">npm run db:migrate:remote</span> so the newest features have their tables.</p>
             </div>
@@ -196,7 +196,7 @@ export function AnalyticsPage() {
 
 function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "warn" }) {
   return (
-    <div className={`rounded-[var(--radius)] border bg-white p-3 ${tone === "warn" ? "border-[color-mix(in_srgb,var(--warn)_45%,transparent)]" : "border-[var(--line)]"}`}>
+    <div className={`rounded-[var(--radius)] border bg-[var(--card)] p-3 ${tone === "warn" ? "border-[color-mix(in_srgb,var(--warn)_45%,transparent)]" : "border-[var(--line)]"}`}>
       <p className="text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--muted)]">{label}</p>
       <p className="display mt-1 text-2xl tabular-nums">{value}</p>
       {sub ? <p className="text-[0.7rem] text-[var(--muted)]">{sub}</p> : null}

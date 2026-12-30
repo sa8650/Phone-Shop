@@ -56,7 +56,7 @@ export function SetupPage() {
             <SetupStep index={3} title="Owner account" state="active" detail="Your name, email and password" />
           </ol>
 
-          <section className="mt-6 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+          <section className="mt-6 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
             <h2 className="display flex items-center gap-2 text-lg"><Database size={16} /> Configuration</h2>
             <ul className="mt-2 divide-y divide-[var(--line)]">
               {data.config.map((check) => (
@@ -79,7 +79,7 @@ export function SetupPage() {
             <p className="mt-3 text-xs text-[var(--muted)]">Keys are never shown here. Set them in Cloudflare under Settings, then redeploy.</p>
           </section>
 
-          <section className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-white p-4">
+          <section className="mt-5 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4">
             <h2 className="display flex items-center gap-2 text-lg"><ShieldCheck size={16} /> Create the owner account</h2>
             <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={async (event) => {
               event.preventDefault(); setBusy(true); setError(null);
@@ -116,7 +116,7 @@ export function SetupPage() {
 
 function SetupStep({ index, title, detail, state }: { index: number; title: string; detail: string; state: "done" | "todo" | "active" }) {
   return (
-    <li className={cx("rounded-[var(--radius)] border p-3", state === "active" ? "border-[var(--ink)] bg-white" : "border-[var(--line)] bg-white/60")}>
+    <li className={cx("rounded-[var(--radius)] border p-3", state === "active" ? "border-[var(--ink)] bg-[var(--card)]" : "border-[var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]")}>
       <p className="mono flex items-center gap-1.5 text-[var(--muted)]">{state === "done" ? <CheckCircle2 size={13} className="text-[var(--ok)]" /> : `0${index}`} {state === "done" ? "Ready" : state === "active" ? "Now" : "Waiting"}</p>
       <p className="mt-1 text-sm font-semibold">{title}</p>
       <p className="text-xs text-[var(--muted)]">{detail}</p>

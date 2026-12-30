@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, BadgeCheck, Banknote, PackageCheck, ShieldCheck, Truck } from "lucide-react";
 import { get, post } from "../lib/api";
-import { useAsync } from "../lib/hooks";
+import { useAsync, useDocumentTitle } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import type { ProductCardData } from "../lib/types";
@@ -110,7 +110,7 @@ function Categories({ section }: { section: Section }) {
       <SectionHead eyebrow={section.label} title={section.heading} body={section.subheading} />
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {list.map((category, index) => (
-          <Link key={category.id} to={`/${category.slug}`} className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-white p-4 transition-colors hover:border-[var(--ink)]">
+          <Link key={category.id} to={`/${category.slug}`} className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--ink)]">
             <span className="mono text-[var(--muted)]">{String(index + 1).padStart(2, "0")}</span>
             <div>
               <p className="display text-lg leading-tight group-hover:text-[var(--brand)]">{category.name}</p>
@@ -128,6 +128,8 @@ function Categories({ section }: { section: Section }) {
 export function HomePage() {
   const { data, error, loading } = useAsync<HomeData>(() => get<HomeData>("/home"), []);
   const { site, shop } = useSession();
+  // The server already put this title in the HTML; setting it here keeps client-side visits in step.
+  useDocumentTitle(site.seo.defaultTitle || site.name);
   const { push } = useToast();
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
@@ -207,7 +209,7 @@ export function HomePage() {
                 <SectionHead eyebrow={section.label} title={section.heading} body={section.subheading} />
                 <div className="grid gap-3 sm:grid-cols-3">
                   {(section.items ?? []).map((item, i) => (
-                    <div key={item.title} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+                    <div key={item.title} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5">
                       <span className="grid size-9 place-items-center rounded-full bg-[var(--accent)] text-sm font-bold">{i + 1}</span>
                       <p className="mt-4 font-semibold">{item.title}</p>
                       <p className="mt-1 text-sm text-[var(--muted)]">{item.body}</p>
@@ -223,7 +225,7 @@ export function HomePage() {
                 {section.reviews?.length ? (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {section.reviews.map((review) => (
-                      <figure key={review.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-white p-5">
+                      <figure key={review.id} className="rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5">
                         <Stars value={review.rating} />
                         <blockquote className="mt-3 text-sm leading-relaxed">“{review.body}”</blockquote>
                         <figcaption className="mt-4 border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
@@ -267,7 +269,7 @@ export function HomePage() {
       })}
 
       <section className="wrap pb-8">
-        <div className="grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-white p-5 sm:grid-cols-3">
+        <div className="grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5 sm:grid-cols-3">
           <div className="flex items-start gap-3"><PackageCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">Order tracking that matches reality</p><p className="text-xs text-[var(--muted)]">Status and courier details come from our staff, never invented.</p></div></div>
           <div className="flex items-start gap-3"><ShieldCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">{shop.afterSales.returnWindowDays}-day returns</p><p className="text-xs text-[var(--muted)]">Unused items, in the box, within the window.</p></div></div>
           <div className="flex items-start gap-3"><BadgeCheck size={18} className="mt-0.5 text-[var(--brand)]" /><div><p className="text-sm font-semibold">Payments checked by hand</p><p className="text-xs text-[var(--muted)]">A wallet transfer is marked paid only after our team verifies it.</p></div></div>

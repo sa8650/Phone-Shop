@@ -167,3 +167,76 @@ describe("the app mounts", () => {
     expect(failures).toEqual([]);
   });
 });
+
+describe("layout and controls", () => {
+  it("uses compact, contained product images in a two-column phone grid", async () => {
+    await render("/shop");
+    const card = document.querySelector("main article")!;
+    const grid = card.parentElement!;
+    expect(grid.className).toContain("grid-cols-2");
+    const image = card.querySelector("img, .size-full")!;
+    expect(image.className).toContain("object-contain");
+    const frame = image.parentElement!;
+    expect(frame.className).toContain("h-28");
+    expect(frame.className).toContain("sm:h-36");
+  });
+
+  it("offers the theme in the desktop header and in the mobile menu", async () => {
+    await render("/");
+    const header = document.querySelector("header")!;
+    expect(header.querySelector('button[aria-haspopup="menu"]')).toBeTruthy();
+    const open = header.querySelector<HTMLButtonElement>('button[aria-label="Open menu"]')!;
+    await act(async () => { open.click(); });
+    const group = document.querySelector('[role="radiogroup"][aria-label="Colour theme"]');
+    expect(group, "the mobile drawer has its own theme control").toBeTruthy();
+    expect(group!.querySelectorAll('[role="radio"]')).toHaveLength(3);
+  });
+
+  it("scrolls the console sidebar and the content independently", async () => {
+    await render("/console");
+    const aside = document.querySelector("aside")!;
+    expect(aside.className).toContain("overflow-y-auto");
+    expect(aside.className).toContain("lg:h-dvh");
+    const main = document.querySelector("main")!;
+    expect(main.className).toContain("lg:overflow-y-auto");
+    const pane = main.parentElement!;
+    expect(pane.className).toContain("lg:h-dvh");
+    expect(pane.className).toContain("lg:overflow-hidden");
+  });
+});
+
+describe("every screen survives a failing endpoint", () => {
+  const consoleRoutes = [
+    "/console", "/console/orders", "/console/payments", "/console/returns", "/console/products", "/console/inventory",
+    "/console/categories", "/console/brands", "/console/reviews", "/console/coupons", "/console/banners",
+    "/console/homepage", "/console/analytics", "/console/customers", "/console/messages", "/console/newsletter",
+    "/console/staff", "/console/pages", "/console/faqs", "/console/settings", "/console/health", "/console/audit",
+  ];
+  for (const path of consoleRoutes) {
+    it(`mounts ${path}`, async () => {
+      const text = await render(path);
+      expect(text.length).toBeGreaterThan(40);
+      expect(failures).toEqual([]);
+    });
+  }
+
+  it("mounts every customer account tab", async () => {
+    for (const tab of ["overview", "orders", "addresses", "reviews", "notifications", "security"]) {
+      const text = await render(`/account/${tab}`);
+      expect(text.length).toBeGreaterThan(40);
+      expect(failures).toEqual([]);
+      act(() => { root?.unmount(); });
+      root = null;
+    }
+  });
+
+  it("mounts the cart, checkout, wishlist, compare and info pages", async () => {
+    for (const path of ["/cart", "/checkout", "/wishlist", "/compare", "/faq", "/warranty", "/track-order", "/login"]) {
+      const text = await render(path);
+      expect(text.length).toBeGreaterThan(40);
+      expect(failures).toEqual([]);
+      act(() => { root?.unmount(); });
+      root = null;
+    }
+  });
+});

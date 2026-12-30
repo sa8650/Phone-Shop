@@ -27,7 +27,7 @@ export function CustomersPage() {
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={5} /> : data?.items.length ? (
         <>
-          <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-white">
+          <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
             <table className="table min-w-[680px]">
               <thead><tr><th>Customer</th><th>Status</th><th>Orders</th><th>Spent</th><th>Joined</th><th /></tr></thead>
               <tbody>

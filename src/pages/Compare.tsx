@@ -82,7 +82,7 @@ export function ComparePage() {
             <table className="table min-w-[640px]">
               <thead>
                 <tr>
-                  <th className="w-40 bg-white">Product</th>
+                  <th className="w-40 bg-[var(--card)]">Product</th>
                   {products.map((product) => (
                     <th key={product.id} className="min-w-[180px] align-top">
                       <div className="relative">

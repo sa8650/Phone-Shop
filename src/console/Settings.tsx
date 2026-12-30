@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { get, put, post, del } from "../lib/api";
 import { useAsync } from "../lib/hooks";
+import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { money, dateOnly, dateTime } from "../lib/format";
 import { ImageUploader, Alert, Button, ErrorNote, Field, Input, Loading, Modal, Select, Switch, Textarea, cx } from "../components/ui";
 import { ConsolePage } from "./shell";
-import type { ShopSettings, SiteSettings } from "../../shared/settings";
+import { DEFAULT_SITE_SETTINGS, type ShopSettings, type SiteSettings } from "../../shared/settings";
 
 type Tab = "identity" | "appearance" | "navigation" | "seo" | "email" | "general" | "business" | "pricing" | "payments" | "delivery" | "inventory" | "orders" | "afterSales" | "policyNotes" | "zones";
 
@@ -25,11 +26,17 @@ interface SitePayload { site: SiteSettings; email: { provider: string; sender: s
 interface ShopPayload { shop: ShopSettings; zones: ZoneRow[]; pendingMigrations: string[] }
 interface ZoneRow { id: string; name: string; division: string; district: string; fee_minor: number; free_over_minor: number | null; min_days: number; max_days: number; instructions: string; position: number; is_active: number }
 
+/** The shipped title is a default, not a value the administrator chose; show it as a placeholder. */
+const shippedTitle = (value: string): string =>
+  value.trim() === DEFAULT_SITE_SETTINGS.seo.defaultTitle ? "" : value;
+
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>("identity");
   const site = useAsync<SitePayload>((signal) => get("/admin/settings/site", signal), []);
   const shop = useAsync<ShopPayload>((signal) => get("/admin/settings/shop", signal), []);
   const { push } = useToast();
+  // Saving a name, logo or colour must update this console and the tab immediately, not on reload.
+  const { refresh: refreshSession } = useSession();
   const [siteDraft, setSiteDraft] = useState<SiteSettings | null>(null);
   const [shopDraft, setShopDraft] = useState<ShopSettings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +49,7 @@ export function SettingsPage() {
     setBusy(true); setError(null);
     try {
       await put("/admin/settings/site", Object.fromEntries(sections.map((section) => [section, siteDraft[section]])));
-      push("Site settings saved"); site.reload();
+      push("Site settings saved"); site.reload(); await refreshSession();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not save the settings."); }
     finally { setBusy(false); }
   };
@@ -51,7 +58,7 @@ export function SettingsPage() {
     setBusy(true); setError(null);
     try {
       await put("/admin/settings/shop", Object.fromEntries(sections.map((section) => [section, shopDraft[section]])));
-      push("Shop settings saved"); shop.reload();
+      push("Shop settings saved"); shop.reload(); await refreshSession();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not save the settings."); }
     finally { setBusy(false); }
   };
@@ -135,10 +142,10 @@ export function SettingsPage() {
           {tab === "seo" ? (
             <section className="card space-y-3 p-4">
               <h2 className="display text-lg">How search engines see the shop</h2>
-              <Field label="Default title" htmlFor="seo-title"><Input id="seo-title" value={siteDraft.seo.defaultTitle} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, defaultTitle: e.target.value } })} /></Field>
+              <Field label="Default title" hint="Leave empty to use the shop name, so renaming the shop also renames the browser tab." htmlFor="seo-title"><Input id="seo-title" value={shippedTitle(siteDraft.seo.defaultTitle)} placeholder={siteDraft.identity.siteName || "Shop name"} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, defaultTitle: e.target.value } })} /></Field>
               <Field label="Default description" htmlFor="seo-desc"><Textarea id="seo-desc" value={siteDraft.seo.defaultDescription} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, defaultDescription: e.target.value } })} rows={3} /></Field>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Title suffix" optional htmlFor="seo-suffix"><Input id="seo-suffix" value={siteDraft.seo.titleSuffix} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, titleSuffix: e.target.value } })} /></Field>
+                <Field label="Title suffix" optional hint="Defaults to the shop name." htmlFor="seo-suffix"><Input id="seo-suffix" value={siteDraft.seo.titleSuffix === "Voltra" ? "" : siteDraft.seo.titleSuffix} placeholder={siteDraft.identity.siteName || "Shop name"} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, titleSuffix: e.target.value } })} /></Field>
                 <Field label="Organization name" optional htmlFor="seo-org"><Input id="seo-org" value={siteDraft.seo.organizationName} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, organizationName: e.target.value } })} /></Field>
                 <Field label="X (Twitter) handle" optional htmlFor="seo-tw"><Input id="seo-tw" value={siteDraft.seo.twitterHandle} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, twitterHandle: e.target.value } })} /></Field>
                 <Field label="Google verification" optional htmlFor="seo-gv"><Input id="seo-gv" value={siteDraft.seo.googleVerification} onChange={(e) => setSiteDraft({ ...siteDraft, seo: { ...siteDraft.seo, googleVerification: e.target.value } })} /></Field>
@@ -430,7 +437,7 @@ export function AuditPage() {
       <ErrorNote error={error} />
       {loading && !data ? <Loading rows={6} /> : (
         <>
-          <ul className="divide-y divide-[var(--line)] rounded-[var(--radius)] border border-[var(--line)] bg-white">
+          <ul className="divide-y divide-[var(--line)] rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)]">
             {data?.items.map((entry) => (
               <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 p-2.5 text-xs">
                 <div className="min-w-0"><p className="font-semibold">{entry.summary}</p><p className="text-[var(--muted)]"><span className="mono">{entry.action}</span> · {entry.target_type} {entry.target_id} · {entry.actor_label}</p></div>
