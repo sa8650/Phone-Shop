@@ -133,9 +133,7 @@ export function SettingsPage() {
                   </div>
                 </div>
               ))}
-              <h3 className="display pt-2 text-base">Announcement bar</h3>
-              <Switch checked={siteDraft.navigation.announcement.enabled} onChange={(checked) => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, announcement: { ...siteDraft.navigation.announcement, enabled: checked } } })} label="Show the announcement bar" />
-              <Field label="Text" htmlFor="nav-ann"><Input id="nav-ann" value={siteDraft.navigation.announcement.text} onChange={(e) => setSiteDraft({ ...siteDraft, navigation: { ...siteDraft.navigation, announcement: { ...siteDraft.navigation.announcement, text: e.target.value } } })} /></Field>
+              <p className="pt-2 text-xs text-[var(--muted)]">The announcement bar is managed on the Banners page.</p>
             </section>
           ) : null}
 

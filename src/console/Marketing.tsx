@@ -133,9 +133,13 @@ const BANNER_GROUPS = [
 
 export function BannersPage() {
   const { data, error, loading, reload } = useAsync<{ banners: BannerRow[] }>((signal) => get("/admin/banners", signal), []);
+  const announcementData = useAsync<{ announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } }>((signal) => get("/admin/homepage", signal), []);
   const { push } = useToast();
   const [editing, setEditing] = useState<{ banner: BannerRow | null; placement: string; slot: string } | null>(null);
   const [preview, setPreview] = useState<BannerRow | null>(null);
+  const [announcement, setAnnouncement] = useState<{ enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } | null>(null);
+  const [annBusy, setAnnBusy] = useState(false);
+  const ann = announcement ?? announcementData.data?.announcement ?? null;
 
   const move = async (group: typeof BANNER_GROUPS[number], list: BannerRow[], index: number, direction: -1 | 1) => {
     const next = [...list];
@@ -204,6 +208,26 @@ export function BannersPage() {
           })}
         </div>
       )}
+
+      <section className="card p-4">
+        <h2 className="display text-lg">Announcement bar</h2>
+        <p className="text-xs text-[var(--muted)]">One line above the header. Leave it off unless there is something real to say.</p>
+        {ann ? (
+          <div className="mt-3 space-y-2 max-w-md">
+            <Switch checked={ann.enabled} onChange={(checked) => setAnnouncement({ ...ann, enabled: checked })} label="Show the bar" />
+            <Field label="Text" htmlFor="ann-text"><Input id="ann-text" value={ann.text} onChange={(e) => setAnnouncement({ ...ann, text: e.target.value })} maxLength={160} /></Field>
+            <Field label="Link" optional htmlFor="ann-link"><Input id="ann-link" value={ann.link} onChange={(e) => setAnnouncement({ ...ann, link: e.target.value })} /></Field>
+            <Field label="Tone" htmlFor="ann-tone"><Select id="ann-tone" value={ann.tone} onChange={(e) => setAnnouncement({ ...ann, tone: e.target.value as "ink" | "brand" | "accent" })}><option value="ink">Ink</option><option value="brand">Brand</option><option value="accent">Accent</option></Select></Field>
+            <div className="pt-1"><Button size="sm" loading={annBusy} onClick={async () => {
+              if (!ann) return;
+              setAnnBusy(true);
+              try { await put("/admin/homepage/announcement", ann); push("Announcement saved"); announcementData.reload(); }
+              catch (err) { push(err instanceof Error ? err.message : "Could not save.", "error"); }
+              finally { setAnnBusy(false); }
+            }}>Save announcement</Button></div>
+          </div>
+        ) : null}
+      </section>
 
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.banner ? "Edit banner" : "New banner"} wide>
         {editing ? <BannerForm banner={editing.banner} placement={editing.placement} slot={editing.slot} onDone={() => { setEditing(null); reload(); }} /> : null}
@@ -316,22 +340,19 @@ function BannerForm({ banner, placement, slot, onDone }: { banner: BannerRow | n
 interface SectionRow { id: string; key: string; label: string; heading: string; subheading: string; config: { limit?: number; items?: { title: string; body: string }[] }; position: number; is_enabled: number }
 
 export function HomepagePage() {
-  const { data, error, loading, reload } = useAsync<{ sections: SectionRow[]; announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } }>((signal) => get("/admin/homepage", signal), []);
+  const { data, error, loading, reload } = useAsync<{ sections: SectionRow[] }>((signal) => get("/admin/homepage", signal), []);
   const { push } = useToast();
   const [sections, setSections] = useState<SectionRow[] | null>(null);
-  const [announcement, setAnnouncement] = useState<{ enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error2, setError2] = useState<string | null>(null);
   const list = sections ?? data?.sections ?? [];
-  const note = announcement ?? data?.announcement ?? null;
   return (
-    <ConsolePage title="Homepage" intro="The order here is the order on the homepage. A heading you leave empty falls back to the shop's own words." actions={
-      <><Button size="sm" variant="ghost" onClick={() => { setSections(data?.sections ?? null); setAnnouncement(data?.announcement ?? null); }}>Reset</Button>
+    <ConsolePage title="Homepage" intro="The order here is the order on the homepage." actions={
+      <><Button size="sm" variant="ghost" onClick={() => { setSections(data?.sections ?? null); }}>Reset</Button>
       <Button size="sm" loading={busy} onClick={async () => {
         setBusy(true); setError2(null);
         try {
           await put("/admin/homepage", { sections: list.map((section, index) => ({ id: section.id, heading: section.heading, subheading: section.subheading, isEnabled: Boolean(section.is_enabled), position: index, limit: Number(section.config.limit ?? 8), items: section.config.items ?? [] })) });
-          if (note) await put("/admin/homepage/announcement", note);
           push("Homepage saved"); reload();
         } catch (err) { setError2(err instanceof Error ? err.message : "Could not save the homepage."); }
         finally { setBusy(false); }
@@ -376,21 +397,9 @@ export function HomepagePage() {
             ))}
           </div>
           <div className="space-y-2">
-            <section className="card p-3">
-              <h2 className="display text-lg">Announcement bar</h2>
-              <p className="text-xs text-[var(--muted)]">One line above the header. Leave it off unless there is something real to say.</p>
-              {note ? (
-                <div className="mt-2 space-y-2">
-                  <Switch checked={note.enabled} onChange={(checked) => setAnnouncement({ ...note, enabled: checked })} label="Show the bar" />
-                  <Field label="Text" htmlFor="an-text"><Input id="an-text" value={note.text} onChange={(e) => setAnnouncement({ ...note, text: e.target.value })} maxLength={160} /></Field>
-                  <Field label="Link" optional htmlFor="an-link"><Input id="an-link" value={note.link} onChange={(e) => setAnnouncement({ ...note, link: e.target.value })} /></Field>
-                  <Field label="Tone" htmlFor="an-tone"><Select id="an-tone" value={note.tone} onChange={(e) => setAnnouncement({ ...note, tone: e.target.value as "ink" | "brand" | "accent" })}><option value="ink">Ink</option><option value="brand">Brand</option><option value="accent">Accent</option></Select></Field>
-                </div>
-              ) : null}
-            </section>
             <section className="card p-3 text-xs text-[var(--muted)]">
               <p className="font-semibold text-[var(--ink)]">Publishing is instant</p>
-              <p className="mt-1">Sections that are switched off disappear from the homepage immediately. Empty sections hide themselves, so the shop never shows a blank shelf.</p>
+              <p className="mt-1">Sections that are switched off disappear from the homepage immediately.</p>
               <Link to="/" className="link mt-2 inline-block">View the homepage</Link>
             </section>
           </div>

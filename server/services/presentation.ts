@@ -10,9 +10,13 @@ import { findCart } from "./cart";
  */
 export async function publicSettings(c: Ctx) {
   const { site, shop } = await getSettings(c.var.db);
-  const methods = (await listPaymentMethods(c.var.db)).map((row) => toPublicMethod(row, shop.payments.allowCustomerPaymentProof));
+  const [methods, activeCategories] = await Promise.all([
+    listPaymentMethods(c.var.db).then((rows) => rows.map((row) => toPublicMethod(row, shop.payments.allowCustomerPaymentProof))),
+    c.var.db.all<{ slug: string }>("SELECT slug FROM categories WHERE is_active = 1"),
+  ]);
+  const activeSlugs = new Set(activeCategories.map((r) => r.slug));
   return {
-    site: publicSiteSettings(site),
+    site: publicSiteSettings(site, activeSlugs),
     shop: {
       legalName: shop.business.legalName,
       address: shop.business.address,
@@ -53,8 +57,25 @@ export async function publicSettings(c: Ctx) {
  * The branding a browser may see before it has called the API. The HTML shell embeds this same
  * object, so the first paint already carries the shop's own name and logo.
  */
-export function publicSiteSettings(site: SiteSettings) {
+export function publicSiteSettings(site: SiteSettings, activeCategorySlugs?: Set<string>) {
   const media = (id: string): string | null => (id ? `/api/media/asset/${id}` : null);
+  // Filter navigation links that point to inactive categories
+  const filterNav = (links: { label: string; href: string }[]): { label: string; href: string }[] => {
+    if (!activeCategorySlugs) return links;
+    return links.filter((link) => {
+      // Check if the link href matches a category path
+      const href = link.href.replace(/^\//, "").replace(/\/$/, "");
+      // If the href matches a known category slug, only show if active
+      if (activeCategorySlugs.size > 0) {
+        // This is a category path only if it matches common category slugs
+        const knownSlugs = ["smartphones", "laptops", "gadgets", "phone-accessories", "laptop-accessories"];
+        if (knownSlugs.includes(href)) {
+          return activeCategorySlugs.has(href);
+        }
+      }
+      return true;
+    });
+  };
   return {
     name: site.identity.siteName,
     tagline: site.identity.tagline,
@@ -65,7 +86,11 @@ export function publicSiteSettings(site: SiteSettings) {
     headerLayout: site.appearance.headerLayout,
     footerTone: site.appearance.footerTone,
     showConditionBadges: site.appearance.showConditionBadges,
-    navigation: site.navigation,
+    navigation: {
+      header: filterNav(site.navigation.header),
+      footer: filterNav(site.navigation.footer),
+      announcement: site.navigation.announcement,
+    },
     seo: { defaultTitle: resolvedSeoTitle(site), defaultDescription: site.seo.defaultDescription, allowIndexing: site.seo.allowIndexing },
     general: { maintenanceMode: site.general.maintenanceMode, maintenanceMessage: site.general.maintenanceMessage, signupEnabled: site.general.signupEnabled, emailVerificationRequired: site.general.emailVerificationRequired },
   };

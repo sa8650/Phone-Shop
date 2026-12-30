@@ -160,9 +160,9 @@ async function describe(c: Ctx, path: string, s: AllSettings, origin: string): P
  * Branding the browser can paint before React (and the session call) exist. It is JSON, not a
  * script, so the content security policy keeps blocking executable inline code.
  */
-function boot(m: Meta, s: AllSettings): string {
+function boot(m: Meta, s: AllSettings, activeCategorySlugs?: Set<string>): string {
   const payload = {
-    site: publicSiteSettings(s.site),
+    site: publicSiteSettings(s.site, activeCategorySlugs),
     currency: {
       code: s.shop.pricing.currencyCode, symbol: s.shop.pricing.currencySymbol, decimals: s.shop.pricing.decimals,
     },
@@ -171,7 +171,7 @@ function boot(m: Meta, s: AllSettings): string {
   return `<script type="application/json" id="voltra-brand">${JSON.stringify(payload).replace(/</g, "\u003c")}</script>`;
 }
 
-function head(m: Meta, s: AllSettings, origin: string): string {
+function head(m: Meta, s: AllSettings, origin: string, activeCategorySlugs?: Set<string>): string {
   const site = s.site;
   const title = m.path === "/" ? m.title : `${m.title} | ${resolvedTitleSuffix(site)}`;
   const canonical = origin + m.path;
@@ -196,7 +196,7 @@ function head(m: Meta, s: AllSettings, origin: string): string {
     `<meta name="twitter:image" content="${esc(image)}">`,
     ...(site.seo.twitterHandle ? [`<meta name="twitter:site" content="${esc(site.seo.twitterHandle)}">`] : []),
     `<style>:root{--site-brand:${esc(appearance.brandColor)};--site-accent:${esc(appearance.accentColor)};--site-ink:${esc(appearance.inkColor)};--site-paper:${esc(appearance.paperColor)};--brand:var(--site-brand);--accent:var(--site-accent);--radius:${Number(appearance.cornerRadius) || 0}px}</style>`,
-    boot(m, s),
+    boot(m, s, activeCategorySlugs),
     ...m.jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`),
   ].join("\n    ");
 }
@@ -220,9 +220,12 @@ export async function renderPage(c: Ctx): Promise<Response> {
   let settings = DEFAULT_SETTINGS;
   let meta: Meta = { title: settings.site.seo.defaultTitle, description: settings.site.seo.defaultDescription, path, index: false, status: 200, jsonLd: [] };
   const origin = siteOrigin(c);
+  let activeSlugs: Set<string> | undefined;
   try {
     settings = await getSettings(c.var.db);
     meta = await describe(c, path, settings, origin);
+    const catRows = await c.var.db.all<{ slug: string }>("SELECT slug FROM categories WHERE is_active = 1");
+    activeSlugs = new Set(catRows.map((r) => r.slug));
   } catch (err) {
     console.error("metadata failed", err instanceof Error ? err.message : "unknown");
   }
@@ -235,7 +238,7 @@ export async function renderPage(c: Ctx): Promise<Response> {
     return new Response(html, { status: 503, headers: { ...shellHeaders(c), "retry-after": "600" } });
   }
 
-  const html = (await shell.text()).replace(/<!--head-->[\s\S]*?<!--\/head-->/, () => head(meta, settings, origin));
+  const html = (await shell.text()).replace(/<!--head-->[\s\S]*?<!--\/head-->/, () => head(meta, settings, origin, activeSlugs));
   return new Response(html, { status: meta.status, headers: shellHeaders(c) });
 }
 
