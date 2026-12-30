@@ -46,17 +46,20 @@ describe("console", () => {
     expect(publicSettings.site.colors.brand).toBe("#ff5a1f");
   });
 
-  it("writes the announcement in one place", async () => {
-    await admin.ok("PUT", "/admin/homepage/announcement", { enabled: true, text: "Eid sale is live", link: "/shop", tone: "accent" });
+  it("writes the announcement from Banner Management with display order", async () => {
+    const banners = await admin.ok("GET", "/admin/banners");
+    expect(banners.announcement).toBeTruthy();
+    await admin.ok("PUT", "/admin/banners/announcement", { enabled: true, text: "Eid sale is live", link: "/shop", tone: "accent", position: 2 });
     const site = await admin.ok("GET", "/admin/settings/site");
-    expect(site.site.navigation.announcement).toMatchObject({ enabled: true, text: "Eid sale is live", tone: "accent" });
+    expect(site.site.navigation.announcement).toMatchObject({ enabled: true, text: "Eid sale is live", tone: "accent", position: 2 });
     expect((await world.visitor().ok("GET", "/session")).site.navigation.announcement.text).toBe("Eid sale is live");
-    const empty = await admin.put("/admin/homepage/announcement", { enabled: true, text: "   ", link: "/shop", tone: "accent" });
+    expect((await world.visitor().ok("GET", "/home")).announcement.position).toBe(2);
+    const empty = await admin.put("/admin/banners/announcement", { enabled: true, text: "   ", link: "/shop", tone: "accent" });
     expectCode(empty, 422, "VALIDATION");
     expect(empty.body.error.details.fields.text).toBeTruthy();
-    const off = await admin.put("/admin/homepage/announcement", { enabled: false, text: "", link: "", tone: "ink" });
+    const off = await admin.put("/admin/banners/announcement", { enabled: false, text: "", link: "", tone: "ink", position: 0 });
     expect(off.status).toBe(200);
-    await admin.ok("PUT", "/admin/homepage/announcement", { enabled: true, text: "Eid sale is live", link: "/shop", tone: "accent" });
+    await admin.ok("PUT", "/admin/banners/announcement", { enabled: true, text: "Eid sale is live", link: "/shop", tone: "accent", position: 0 });
   });
 
   it("lets the shop hide or show a homepage section and reorder it", async () => {

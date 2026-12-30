@@ -72,7 +72,7 @@ storefront.get("/home", async (c) => {
       default: return base;
     }
   }));
-  return c.json({ sections: content, siteName: resolvedSiteName(site), tagline: site.identity.tagline });
+  return c.json({ sections: content, siteName: resolvedSiteName(site), tagline: site.identity.tagline, announcement: site.navigation.announcement });
 });
 
 /** Query strings are read once, here, and turned into the filter object the catalogue understands. */

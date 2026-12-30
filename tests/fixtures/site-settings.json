@@ -83,7 +83,7 @@
     "enabled": true,
     "text": "Free delivery in Dhaka over \u09f35,000",
     "link": "/delivery",
-    "tone": "brand"
+    "tone": "brand", "position": 0
    }
   },
   "seo": {

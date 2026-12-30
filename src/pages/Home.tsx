@@ -19,7 +19,7 @@ interface Section {
   items?: { title: string; body: string }[];
   reviews?: { id: string; rating: number; body: string; author: string; product: string; slug: string; created_at: number }[];
 }
-interface HomeData { sections: Section[]; siteName: string; tagline: string }
+interface HomeData { sections: Section[]; siteName: string; tagline: string; announcement: { enabled: boolean; text: string; link: string; tone: string; position: number } }
 
 const GRADES = [
   { grade: "A+", note: "As new. Screen and body clean, battery strong, everything works." },
@@ -96,16 +96,9 @@ function Hero({ section, categories }: { section: Section; categories: Category[
   return (
     <section className="border-b border-[var(--line)]">
       <div className="wrap py-4 sm:py-6">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="mono text-[var(--brand)]">{section.label || "Featured"}</p>
-            <h1 className="display mt-0.5 text-xl sm:text-2xl">{section.heading}</h1>
-            {section.subheading ? <p className="mt-0.5 max-w-2xl text-xs text-[var(--muted)] sm:text-sm">{section.subheading}</p> : null}
-          </div>
-          <div className="flex items-center gap-2">
-            <Link to="/shop" className="btn btn-primary btn-sm">Browse all products <ArrowRight size={14} /></Link>
-            <Link to="/shop?condition=used" className="btn btn-ghost btn-sm">Certified pre-owned</Link>
-          </div>
+        <div className="mb-3">
+          <p className="mono text-[var(--brand)]">{section.label || "Featured"}</p>
+          <h1 className="display mt-0.5 text-xl sm:text-2xl">{section.heading}</h1>
         </div>
 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
@@ -132,7 +125,6 @@ function Hero({ section, categories }: { section: Section; categories: Category[
                     {section.label ? <p className="mono text-[var(--accent)]">{section.label}</p> : null}
                     <p className="display mt-2 text-2xl sm:text-3xl">{section.heading}</p>
                     {section.subheading ? <p className="mx-auto mt-2 max-w-md text-sm text-[var(--canvas)]/70">{section.subheading}</p> : null}
-                    <Link to="/shop" className="btn btn-accent mt-4">Browse all products <ArrowRight size={14} /></Link>
                   </div>
                 </div>
               )}
@@ -256,10 +248,34 @@ export function HomePage() {
   }
 
   const sections = data?.sections ?? [];
+  const announcement = data?.announcement;
+  const bar = announcement?.enabled && announcement.text ? (
+    <div className={cx("wrap py-3 text-center text-sm font-semibold", announcement.tone === "accent" ? "text-[var(--ink)]" : "text-[var(--canvas)]")}
+      style={{ background: announcement.tone === "brand" ? "var(--brand)" : announcement.tone === "accent" ? "var(--accent)" : "var(--ink)" }}>
+      {/^https?:\/\//i.test(announcement.link)
+        ? <a href={announcement.link} target="_blank" rel="noopener noreferrer">{announcement.text}</a>
+        : <Link to={announcement.link || "/shop"}>{announcement.text}</Link>}
+    </div>
+  ) : null;
+  const position = Math.max(0, Math.min(sections.length, announcement?.position ?? 0));
+  const withBar = [
+    ...sections.slice(0, position).map((section) => <HomeSection key={section.key} section={section} sections={sections} shop={shop} email={email} sending={sending} setEmail={setEmail} subscribe={subscribe} />),
+    ...(bar ? [<div key="announcement">{bar}</div>] : []),
+    ...sections.slice(position).map((section) => <HomeSection key={section.key} section={section} sections={sections} shop={shop} email={email} sending={sending} setEmail={setEmail} subscribe={subscribe} />),
+  ];
   return (
     <div>
-      {sections.map((section) => {
-        switch (section.key) {
+      {withBar}
+    </div>
+  );
+}
+
+function HomeSection({ section, sections, shop, email, sending, setEmail, subscribe }: {
+  section: Section; sections: Section[]; shop: ReturnType<typeof useSession>["shop"];
+  email: string; sending: boolean; setEmail: (value: string) => void; subscribe: (event: React.FormEvent) => Promise<void>;
+}) {
+  const renderSection = () => {
+    switch (section.key) {
           case "hero": return <Hero key={section.key} section={section} categories={(sections.find((item) => item.key === "categories")?.categories ?? []) as Category[]} />;
           case "categories": return <Categories key={section.key} section={section} />;
           case "used_devices":
@@ -270,7 +286,6 @@ export function HomePage() {
                     <div>
                       <p className="mono text-[var(--accent)]">{section.label}</p>
                       <h2 className="display mt-1 text-2xl sm:text-[1.9rem]">{section.heading}</h2>
-                      <p className="mt-1 max-w-xl text-sm text-[var(--canvas)]/65">{section.subheading}</p>
                     </div>
                     <Link to="/shop?condition=used" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)]">See every graded device <ArrowRight size={15} /></Link>
                   </div>
@@ -368,7 +383,10 @@ export function HomePage() {
             }
             return null;
         }
-      })}
+  }
+  return (
+    <div>
+      {renderSection()}
 
       <section className="wrap pb-8">
         <div className="grid gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] p-5 sm:grid-cols-3">

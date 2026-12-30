@@ -15,7 +15,7 @@ const brand = {
     name: "Nokta Phones", tagline: "Dhaka's phone shop", logo: "/api/media/asset/med_logo", favicon: "/api/media/asset/med_icon",
     appIcon: null, colors: { brand: "#0f766e", accent: "#fbbf24", ink: "#0b1220", paper: "#f8fafc", radius: 10 },
     headerLayout: "split", footerTone: "dark", showConditionBadges: true,
-    navigation: { header: [{ label: "Phones", href: "/smartphones" }], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink" } },
+    navigation: { header: [{ label: "Phones", href: "/smartphones" }], footer: [], announcement: { enabled: false, text: "", link: "", tone: "ink", position: 0 } },
     seo: { defaultTitle: "Nokta Phones", defaultDescription: "", allowIndexing: true },
     general: { maintenanceMode: false, maintenanceMessage: "", signupEnabled: true },
   },
