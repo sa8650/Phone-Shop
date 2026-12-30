@@ -42,7 +42,7 @@ export interface SiteSettings {
   navigation: {
     header: NavLink[];
     footer: NavLink[];
-    announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent"; position: number };
+    announcement: { enabled: boolean; text: string; link: string; tone: "ink" | "brand" | "accent" };
   };
   seo: {
     defaultTitle: string;
@@ -196,7 +196,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       { label: "Privacy policy", href: "/privacy" },
       { label: "Terms and conditions", href: "/terms" },
     ],
-    announcement: { enabled: false, text: "", link: "", tone: "ink", position: 0 },
+    announcement: { enabled: false, text: "", link: "", tone: "ink" },
   },
   seo: {
     defaultTitle: "Voltra · Phones, laptops and gadgets in Bangladesh",
