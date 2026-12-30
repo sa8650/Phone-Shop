@@ -35,7 +35,7 @@ export function AccountPage() {
   const navigate = useNavigate();
   const { user, loading: sessionLoading, site, counts, signOut } = useSession();
   const active = (TABS.find((t) => t.id === tab)?.id ?? "overview") as typeof TABS[number]["id"];
-  useDocumentTitle(`${TABS.find((t) => t.id === active)?.label} · Your account | ${site.name}`);
+  useDocumentTitle(`${TABS.find((t) => t.id === active)?.label} · Your account | ${site.seo.titleSuffix || site.name}`);
 
   useEffect(() => {
     if (!sessionLoading && !user) navigate("/login", { replace: true });
@@ -238,8 +238,8 @@ function Addresses() {
                 <p>{address.address_line}</p><p>{address.area}, {address.district} {address.postal_code}</p>
               </address>
               <div className="mt-3 flex gap-3 text-xs">
-                <button className="font-semibold link" onClick={() => setEditing(address)}>Edit</button>
-                <button className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+                <button type="button" className="font-semibold link" onClick={() => setEditing(address)}>Edit</button>
+                <button type="button" className="text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                   if (!confirm("Remove this address?")) return;
                   try { await del(`/account/addresses/${address.id}`); reload(); push("Address removed"); }
                   catch (err) { push(err instanceof Error ? err.message : "Could not remove it.", "error"); }
@@ -325,7 +325,7 @@ function Reviews() {
               <p className="mt-1 text-xs text-[var(--muted)]">{review.rating} of 5 · {dateOnly(review.created_at)}</p>
               {review.title ? <p className="mt-2 text-sm font-semibold">{review.title}</p> : null}
               <p className="mt-1 text-sm">{review.body}</p>
-              {review.status === "pending" ? <button className="mt-2 text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
+              {review.status === "pending" ? <button type="button" className="mt-2 text-xs text-[var(--muted)] hover:text-[var(--danger)]" onClick={async () => {
                 if (!confirm("Withdraw this review?")) return;
                 try { await del(`/reviews/${review.id}`); reviews.reload(); push("Review withdrawn"); } catch (err) { push(err instanceof Error ? err.message : "Could not withdraw it.", "error"); }
               }}>Withdraw</button> : null}

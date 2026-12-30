@@ -310,10 +310,24 @@ adminSite.get("/settings/site", async (c) => {
   });
 });
 
+/** The shop's name is shown everywhere, so a blank one is refused instead of being saved. */
+function checkIdentity(identity: DeepPartial<SiteSettings>["identity"]): void {
+  if (!identity || identity.siteName === undefined) return;
+  const name = typeof identity.siteName === "string" ? identity.siteName.trim() : "";
+  if (!name) {
+    throw new AppError(422, "VALIDATION", "Enter the shop's name. It appears in the header, the page title and every email.", { fields: { "identity.siteName": "Enter the shop's name." } });
+  }
+  if (name.length > 80) {
+    throw new AppError(422, "VALIDATION", "Keep the shop's name under 80 characters.", { fields: { "identity.siteName": "Keep this under 80 characters." } });
+  }
+  identity.siteName = name;
+}
+
 adminSite.put("/settings/site", async (c) => {
   const user = requirePermission(c, "settings.site");
   const body = await c.req.json().catch(() => null);
   const patch = pickSections(body, SITE_SETTING_SECTIONS, "Shop Settings") as DeepPartial<SiteSettings>;
+  checkIdentity(patch.identity);
   checkColors(patch);
   if (patch.email?.senderEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(patch.email.senderEmail)) {
     throw new AppError(422, "VALIDATION", "Enter a valid sender address.", { fields: { "email.senderEmail": "Enter a valid sender address." } });

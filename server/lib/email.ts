@@ -3,6 +3,7 @@ import { EMAIL_PLACEHOLDER, EMAIL_TEMPLATES, LOCKED_TEMPLATES, type EmailTemplat
 import { formatMoney, ORDER_STATUS_LABEL, paymentMethodLabel } from "../../shared/domain";
 import { newId } from "./crypto";
 import { getSettings } from "./settings";
+import { resolvedSiteName } from "../../shared/settings";
 
 const escapeHtml = (v: string): string => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 export const maskEmail = (email: string): string => email.replace(/^(.)[^@]*(@.*)$/, "$1***$2");
@@ -192,7 +193,7 @@ async function wording(c: Ctx, t: Template): Promise<Template> {
 export async function sendEmail(c: Ctx, mail: Mail): Promise<{ sent: boolean; error?: string }> {
   const { site, shop } = await getSettings(c.var.db);
   const template = await wording(c, mail.template);
-  const siteName = site.identity.siteName || "the shop";
+  const siteName = resolvedSiteName(site);
   const senderEmail = site.email.senderEmail;
   const replyEmail = shop.business.supportEmail || senderEmail;
   const sender = { name: (site.email.senderName || siteName).slice(0, 80), email: senderEmail };

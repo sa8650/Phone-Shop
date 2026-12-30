@@ -8,9 +8,9 @@ import { useScrollLock } from "../lib/hooks";
 export const cx = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(" ");
 
 type Variant = "primary" | "ink" | "accent" | "ghost" | "danger";
-export function Button({ variant = "primary", size = "md", loading, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg"; loading?: boolean }) {
+export function Button({ variant = "primary", size = "md", loading, className, children, type = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg"; loading?: boolean }) {
   return (
-    <button {...rest} disabled={rest.disabled || loading} className={cx("btn", `btn-${variant}`, size !== "md" && `btn-${size}`, className)}>
+    <button type={type} {...rest} disabled={rest.disabled || loading} className={cx("btn", `btn-${variant}`, size !== "md" && `btn-${size}`, className)}>
       {loading ? <Loader2 size={15} className="animate-spin" aria-hidden /> : null}
       {children}
     </button>
@@ -57,13 +57,14 @@ export function Checkbox({ checked, onChange, label, hint }: { checked: boolean;
   );
 }
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** A switch always has an accessible name: the visible label, or an aria-label in dense rows. */
+export function Switch({ checked, onChange, label, ariaLabel }: { checked: boolean; onChange: (v: boolean) => void; label?: string; ariaLabel?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-2.5 text-sm font-semibold">
+    <button type="button" role="switch" aria-checked={checked} aria-label={ariaLabel} onClick={() => onChange(!checked)} className="flex items-center gap-2.5 text-sm font-semibold">
       <span className={cx("relative h-6 w-11 rounded-full border transition-colors", checked ? "border-transparent bg-[var(--brand)]" : "border-[var(--line-strong)] bg-[var(--card)]")}>
         <span className={cx("absolute top-0.5 size-4.5 rounded-full transition-all", checked ? "left-[1.55rem] bg-[var(--card)]" : "left-0.5 bg-[var(--muted)]")} style={{ height: 18, width: 18 }} />
       </span>
-      {label}
+      {label ? label : null}
     </button>
   );
 }
@@ -252,7 +253,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
   return (
     <div className="scroll-x no-scrollbar -mx-1 flex gap-1 border-b border-[var(--line)] pb-px" role="tablist">
       {tabs.map((tab) => (
-        <button key={tab.id} role="tab" aria-selected={value === tab.id} onClick={() => onChange(tab.id)}
+        <button type="button" key={tab.id} role="tab" aria-selected={value === tab.id} onClick={() => onChange(tab.id)}
           className={cx("relative shrink-0 px-3 py-2 text-sm font-semibold transition-colors", value === tab.id ? "text-[var(--ink)]" : "text-[var(--muted)] hover:text-[var(--ink)]")}>
           {tab.label}
           {tab.badge ? <span className="ml-1.5 rounded-full bg-[var(--soft)] px-1.5 py-0.5 text-[0.65rem] tabular-nums">{tab.badge}</span> : null}

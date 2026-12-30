@@ -72,6 +72,15 @@ Per-product prices and sales are on the product's variant rows (sale price with 
 
 Site Settings saves branding immediately; the shell embeds the saved name and logo, so a refresh should show it. If it does not, check the Site Settings page for the field itself (name, logo, favicon, default title) and save that section again. The default title is intentionally blank until someone types one: an empty title means "use the shop name", so renaming the shop also renames the browser tab. Settings are cached for five seconds per worker, which is the longest a stale name can survive a refresh.
 
+The shop name cannot be saved blank, and the server refuses it with a message on the field. During first-run setup the same name can be typed once, so a fresh install never introduces itself as "Voltra". The built-in name remains only as the fallback for the very first render before the session answers.
+
+### The announcement bar has disappeared or shows old words
+
+1. It has one editor: **Homepage → Announcement bar**. Site Settings shows its state read-only and links to that screen, so saving Site Settings cannot overwrite the bar with stale text.
+2. A bar switched on with no text is refused, because it would publish an invisible line. Either write the text or switch it off.
+3. The link takes a shop path such as `/shop` or a full `https://` address. A blank link sends the whole bar to the shop.
+4. It appears above the header on every storefront page, never in the console.
+
 ### The site is down or misbehaving
 
 1. **Health**: D1, R2, Brevo, migrations and administrator in one screen. It works even when the rest of the console does not.

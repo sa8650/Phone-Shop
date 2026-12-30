@@ -196,7 +196,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       { label: "Privacy policy", href: "/privacy" },
       { label: "Terms and conditions", href: "/terms" },
     ],
-    announcement: { enabled: true, text: "Free delivery on orders over ৳5,000 · 7-day returns", link: "/shop", tone: "ink" },
+    announcement: { enabled: false, text: "", link: "", tone: "ink" },
   },
   seo: {
     defaultTitle: "Voltra · Phones, laptops and gadgets in Bangladesh",
@@ -275,12 +275,17 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
 /** The name shipped with the product. It is only a default, never an instruction to keep showing it. */
 export const BUILT_IN_SITE_NAME = "Voltra";
 
+/** The name a visitor sees. A stored blank never replaces the built-in name. */
+export function resolvedSiteName(site: SiteSettings): string {
+  return site.identity.siteName.trim() || BUILT_IN_SITE_NAME;
+}
+
 /**
  * The title a visitor sees. The shipped defaults are recognised so that renaming the shop renames
  * the browser title too, while a title the administrator typed is always kept as typed.
  */
 export function resolvedSeoTitle(site: SiteSettings): string {
-  const name = site.identity.siteName.trim() || BUILT_IN_SITE_NAME;
+  const name = resolvedSiteName(site);
   const title = site.seo.defaultTitle.trim();
   const shipped = DEFAULT_SITE_SETTINGS.seo.defaultTitle;
   return !title || title === shipped ? name : title;
@@ -289,7 +294,7 @@ export function resolvedSeoTitle(site: SiteSettings): string {
 /** The suffix used after page names, e.g. "Warranty policy | <shop name>". */
 export function resolvedTitleSuffix(site: SiteSettings): string {
   const suffix = site.seo.titleSuffix.trim();
-  return !suffix || suffix === BUILT_IN_SITE_NAME ? site.identity.siteName.trim() || BUILT_IN_SITE_NAME : suffix;
+  return !suffix || suffix === BUILT_IN_SITE_NAME ? resolvedSiteName(site) : suffix;
 }
 
 export const DEFAULT_SETTINGS: AllSettings = { site: DEFAULT_SITE_SETTINGS, shop: DEFAULT_SHOP_SETTINGS };
