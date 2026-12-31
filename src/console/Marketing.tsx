@@ -119,7 +119,8 @@ function CouponForm({ coupon, categories, products, onDone }: { coupon: CouponRo
 
 interface BannerRow {
   id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string;
-  link: string; cta_label: string; tone: string; position: number; is_active: number; starts_at: number | null; ends_at: number | null;
+  link: string; cta_label: string; tone: string; position: number; is_active: number; visible_desktop: number; visible_mobile: number;
+  starts_at: number | null; ends_at: number | null;
   image: string | null; image_asset_id: string | null; imageMobile: string | null; image_mobile_asset_id: string | null;
 }
 
@@ -184,7 +185,7 @@ export function BannersPage() {
                             {banner.imageMobile ? <span className="chip chip-brand">Mobile crop</span> : null}
                           </div>
                           <p className="truncate text-xs text-[var(--muted)]">{banner.eyebrow || "No eyebrow"} · {banner.subtitle || "No subtitle"}</p>
-                          <p className="truncate text-[0.7rem] text-[var(--muted)]">{banner.link || "No link"} · {banner.starts_at ? dateOnly(banner.starts_at) : "Any time"} → {banner.ends_at ? dateOnly(banner.ends_at) : "No end"}</p>
+                          <p className="truncate text-[0.7rem] text-[var(--muted)]">{banner.link || "No link"} · {banner.starts_at ? dateOnly(banner.starts_at) : "Any time"} → {banner.ends_at ? dateOnly(banner.ends_at) : "No end"}{banner.visible_desktop === 0 ? " · 🖥️ hidden" : ""}{banner.visible_mobile === 0 ? " · 📱 hidden" : ""}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <button className="link" onClick={() => setPreview(banner)}>Preview</button>
@@ -279,7 +280,10 @@ function BannerForm({ banner, placement, slot, onDone }: { banner: BannerRow | n
   const [form, setForm] = useState({
     placement, slot, eyebrow: banner?.eyebrow ?? "", title: banner?.title ?? "", subtitle: banner?.subtitle ?? "",
     alt: banner?.alt_text ?? "", link: banner?.link ?? "", ctaLabel: banner?.cta_label ?? "", tone: banner?.tone ?? "ink",
-    isActive: banner ? Boolean(banner.is_active) : true, startsAt: dateInput(banner?.starts_at ?? null), endsAt: dateInput(banner?.ends_at ?? null),
+    isActive: banner ? Boolean(banner.is_active) : true,
+    visibleDesktop: banner ? Boolean(banner.visible_desktop) : true,
+    visibleMobile: banner ? Boolean(banner.visible_mobile) : true,
+    startsAt: dateInput(banner?.starts_at ?? null), endsAt: dateInput(banner?.ends_at ?? null),
   });
   const [desktop, setDesktop] = useState<{ assetId: string; url: string; alt: string }[]>(banner?.image ? [{ assetId: banner.image_asset_id ?? "", url: banner.image, alt: banner.alt_text }] : []);
   const [mobile, setMobile] = useState<{ assetId: string; url: string; alt: string }[]>(banner?.imageMobile ? [{ assetId: banner.image_mobile_asset_id ?? "", url: banner.imageMobile, alt: banner.alt_text }] : []);
@@ -288,6 +292,7 @@ function BannerForm({ banner, placement, slot, onDone }: { banner: BannerRow | n
   const preview: BannerRow = {
     id: "preview", placement: form.placement, slot: form.slot, eyebrow: form.eyebrow, title: form.title, subtitle: form.subtitle,
     alt_text: form.alt, link: form.link, cta_label: form.ctaLabel, tone: form.tone, position: 0, is_active: form.isActive ? 1 : 0,
+    visible_desktop: form.visibleDesktop ? 1 : 0, visible_mobile: form.visibleMobile ? 1 : 0,
     starts_at: dateValue(form.startsAt), ends_at: dateValue(form.endsAt), image: desktop[0]?.url ?? null, image_asset_id: desktop[0]?.assetId ?? null,
     imageMobile: mobile[0]?.url ?? null, image_mobile_asset_id: mobile[0]?.assetId ?? null,
   };
@@ -316,6 +321,10 @@ function BannerForm({ banner, placement, slot, onDone }: { banner: BannerRow | n
         <ImageUploader purpose="banner" images={mobile} onChange={setMobile} max={1} label="Mobile image (optional)" />
       </div>
       <Switch checked={form.isActive} onChange={(checked) => setForm({ ...form, isActive: checked })} label="Active now" />
+      <div className="flex flex-wrap gap-4">
+        <Switch checked={form.visibleDesktop} onChange={(checked) => setForm({ ...form, visibleDesktop: checked })} label="Visible on desktop" />
+        <Switch checked={form.visibleMobile} onChange={(checked) => setForm({ ...form, visibleMobile: checked })} label="Visible on mobile" />
+      </div>
       {error ? <ErrorNote error={new Error(error)} /> : null}
       <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onDone}>Cancel</Button><Button loading={busy} onClick={async () => {
         setBusy(true); setError(null);

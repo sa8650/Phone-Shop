@@ -110,7 +110,7 @@ adminMarketing.delete("/coupons/:id", async (c) => {
 
 adminMarketing.get("/banners", async (c) => {
   requirePermission(c, "promotions.manage");
-  const rows = await c.var.db.all<{ id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string; position: number; is_active: number; starts_at: number | null; ends_at: number | null; image_asset_id: string | null; image_key: string | null; image_mobile_asset_id: string | null; image_mobile_key: string | null }>(
+  const rows = await c.var.db.all<{ id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string; position: number; is_active: number; visible_desktop: number; visible_mobile: number; starts_at: number | null; ends_at: number | null; image_asset_id: string | null; image_key: string | null; image_mobile_asset_id: string | null; image_mobile_key: string | null }>(
     `SELECT b.*, m.object_key image_key, mm.object_key image_mobile_key
      FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
      ORDER BY b.placement, b.slot, b.position`);
@@ -135,6 +135,8 @@ const bannerSchema = z.object({
   tone: z.enum(["ink", "brand", "accent", "paper"]).optional().default("ink"),
   position: z.number().int().min(0).max(99).optional().default(0),
   isActive: z.boolean().optional().default(true),
+  visibleDesktop: z.boolean().optional().default(true),
+  visibleMobile: z.boolean().optional().default(true),
   startsAt: dateOrNull,
   endsAt: dateOrNull,
 });
@@ -151,8 +153,8 @@ adminMarketing.post("/banners", async (c) => {
   const now = Date.now();
   await c.var.db.batch([
     c.var.db.stmt(
-      "INSERT INTO banners (id, placement, slot, eyebrow, title, subtitle, alt_text, image_asset_id, image_mobile_asset_id, link, cta_label, tone, position, is_active, starts_at, ends_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-      id, input.placement, slot, input.eyebrow, input.title, input.subtitle, input.alt, input.imageAssetId || null, input.imageMobileAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.startsAt, input.endsAt, now, now,
+      "INSERT INTO banners (id, placement, slot, eyebrow, title, subtitle, alt_text, image_asset_id, image_mobile_asset_id, link, cta_label, tone, position, is_active, visible_desktop, visible_mobile, starts_at, ends_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      id, input.placement, slot, input.eyebrow, input.title, input.subtitle, input.alt, input.imageAssetId || null, input.imageMobileAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.visibleDesktop ? 1 : 0, input.visibleMobile ? 1 : 0, input.startsAt, input.endsAt, now, now,
     ),
     auditStmt(c, "banner.create", "banner", id, `Banner ${input.title} created`, { placement: input.placement }),
   ]);
@@ -169,8 +171,8 @@ adminMarketing.put("/banners/:id", async (c) => {
   if (!old) throw notFound("That banner");
   const slot = input.placement === "home_strip" ? (input.slot || "hero_side") : "";
   await c.var.db.run(
-    "UPDATE banners SET placement = ?, slot = ?, eyebrow = ?, title = ?, subtitle = ?, alt_text = ?, image_asset_id = ?, image_mobile_asset_id = ?, link = ?, cta_label = ?, tone = ?, position = ?, is_active = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ?",
-    input.placement, slot, input.eyebrow, input.title, input.subtitle, input.alt, input.imageAssetId || null, input.imageMobileAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.startsAt, input.endsAt, Date.now(), c.req.param("id"),
+    "UPDATE banners SET placement = ?, slot = ?, eyebrow = ?, title = ?, subtitle = ?, alt_text = ?, image_asset_id = ?, image_mobile_asset_id = ?, link = ?, cta_label = ?, tone = ?, position = ?, is_active = ?, visible_desktop = ?, visible_mobile = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ?",
+    input.placement, slot, input.eyebrow, input.title, input.subtitle, input.alt, input.imageAssetId || null, input.imageMobileAssetId || null, input.link, input.ctaLabel, input.tone, input.position, input.isActive, input.visibleDesktop ? 1 : 0, input.visibleMobile ? 1 : 0, input.startsAt, input.endsAt, Date.now(), c.req.param("id"),
   );
   if (old.image_asset_id && old.image_asset_id !== input.imageAssetId) await deleteUnusedAssets(c, [old.image_asset_id]);
   if (old.image_mobile_asset_id && old.image_mobile_asset_id !== input.imageMobileAssetId) await deleteUnusedAssets(c, [old.image_mobile_asset_id]);

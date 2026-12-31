@@ -4,10 +4,14 @@ import { ArrowRight } from "lucide-react";
 export interface PublicBanner {
   id: string; eyebrow: string; title: string; subtitle: string; alt: string; link: string; cta: string; tone: string;
   image: string | null; imageMobile: string | null;
+  visibleDesktop?: boolean; visibleMobile?: boolean;
 }
 
 /** Compact category/checkout banner. Every word and image comes from the Banner console. */
 export function BannerStrip({ banner, className = "" }: { banner: PublicBanner; className?: string }) {
+  const showDesktop = banner.visibleDesktop !== false;
+  const showMobile = banner.visibleMobile !== false;
+  const visibility = showDesktop && showMobile ? "" : showDesktop ? "hidden md:block" : showMobile ? "md:hidden" : "hidden";
   const body = (
     <>
       {banner.image || banner.imageMobile ? (
@@ -27,7 +31,7 @@ export function BannerStrip({ banner, className = "" }: { banner: PublicBanner; 
       </span>
     </>
   );
-  const base = `group relative block overflow-hidden rounded-[var(--radius)] border border-[var(--line)] ${className}`;
+  const base = `group relative block overflow-hidden rounded-[var(--radius)] border border-[var(--line)] ${visibility} ${className}`;
   return banner.link
     ? /^https?:\/\//i.test(banner.link)
       ? <a href={banner.link} target="_blank" rel="noopener noreferrer" className={base}>{body}</a>

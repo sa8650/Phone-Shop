@@ -13,7 +13,7 @@ import { resolveSpecs, type SpecOverride } from "../../shared/specs";
 export const storefront = new Hono<AppEnv>();
 
 interface SectionRow { id: string; key: string; label: string; heading: string; subheading: string; config: string; position: number; is_enabled: number }
-interface BannerRow { id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string; image_key: string | null; image_mobile_key: string | null }
+interface BannerRow { id: string; placement: string; slot: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string; image_key: string | null; image_mobile_key: string | null; visible_desktop: number; visible_mobile: number }
 
 const safeJson = <T,>(value: string, fallback: T): T => {
   try { return JSON.parse(value) as T; } catch { return fallback; }
@@ -27,7 +27,7 @@ storefront.get("/home", async (c) => {
   const [sections, banners, categories, brands, reviews] = await Promise.all([
     db.all<SectionRow>("SELECT id, key, label, heading, subheading, config, position, is_enabled FROM homepage_sections ORDER BY position"),
     db.all<BannerRow>(
-      `SELECT b.id, b.placement, b.slot, b.eyebrow, b.title, b.subtitle, b.alt_text, b.link, b.cta_label, b.tone, m.object_key image_key, mm.object_key image_mobile_key
+      `SELECT b.id, b.placement, b.slot, b.eyebrow, b.title, b.subtitle, b.alt_text, b.link, b.cta_label, b.tone, b.visible_desktop, b.visible_mobile, m.object_key image_key, mm.object_key image_mobile_key
        FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
        WHERE b.is_active = 1 AND b.placement IN ('home_hero', 'home_strip') AND (b.starts_at IS NULL OR b.starts_at <= ?) AND (b.ends_at IS NULL OR b.ends_at > ?)
        ORDER BY b.position, b.created_at`, now, now),
@@ -44,6 +44,8 @@ storefront.get("/home", async (c) => {
     id: b.id, eyebrow: b.eyebrow, title: b.title, subtitle: b.subtitle, alt: b.alt_text || b.title, link: b.link, cta: b.cta_label, tone: b.tone,
     image: b.image_key ? `/media/${b.image_key}` : null,
     imageMobile: b.image_mobile_key ? `/media/${b.image_mobile_key}` : null,
+    visibleDesktop: Boolean(b.visible_desktop),
+    visibleMobile: Boolean(b.visible_mobile),
   }));
 
   const content = await Promise.all(sections.filter((s) => s.is_enabled === 1).map(async (s) => {

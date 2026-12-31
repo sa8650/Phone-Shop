@@ -10,7 +10,7 @@ import { ProductGrid } from "../components/ProductCard";
 import { BannerStrip } from "../components/BannerStrip";
 import { Button, Stars, cx } from "../components/ui";
 
-interface Banner { id: string; eyebrow: string; title: string; subtitle: string; alt: string; link: string; cta: string; tone: string; image: string | null; imageMobile: string | null }
+interface Banner { id: string; eyebrow: string; title: string; subtitle: string; alt: string; link: string; cta: string; tone: string; image: string | null; imageMobile: string | null; visibleDesktop?: boolean; visibleMobile?: boolean }
 interface Category { id: string; slug: string; name: string; blurb: string; products: number }
 interface Section {
   key: string; label: string; heading: string; subheading: string; config: { limit?: number; items?: { title: string; body: string }[] };
@@ -113,11 +113,16 @@ function Hero({ section, categories }: { section: Section; categories: Category[
           >
             <div className="relative aspect-[4/3] w-full sm:aspect-[16/9]">
               {count ? (
-                slides.map((banner, position) => (
-                  <div key={banner.id} className={cx("absolute inset-0 transition-opacity duration-500 ease-out", position === index ? "z-10 opacity-100" : "pointer-events-none opacity-0")} aria-hidden={position !== index}>
+                slides.map((banner, position) => {
+                  const showDesktop = banner.visibleDesktop !== false;
+                  const showMobile = banner.visibleMobile !== false;
+                  const vis = showDesktop && showMobile ? "" : showDesktop ? "hidden md:block" : showMobile ? "md:hidden" : "hidden";
+                  return (
+                  <div key={banner.id} className={cx("absolute inset-0 transition-opacity duration-500 ease-out", vis, position === index ? "z-10 opacity-100" : "pointer-events-none opacity-0")} aria-hidden={position !== index}>
                     {banner.link ? <BannerLink to={banner.link} className="block size-full" tabIndex={position === index ? 0 : -1}>{slideContent(banner)}</BannerLink> : <div className="size-full">{slideContent(banner)}</div>}
                   </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="grid size-full place-items-center bg-[var(--ink)] p-6 text-center text-[var(--canvas)]">
                   <div>

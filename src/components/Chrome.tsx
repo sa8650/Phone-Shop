@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { ArrowUpRight, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { ThemeChoices, ThemeMenu } from "./ThemeToggle";
@@ -61,8 +62,8 @@ function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) 
   };
   const hasQuery = debounced.trim().length >= 2;
   const hasProducts = Boolean(result?.products?.length);
-  return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] p-3 pt-[10vh] backdrop-blur-sm sm:p-6 sm:pt-[12vh]" onClick={onClose} role="presentation">
+  return createPortal(
+    <div className="fixed inset-0 z-[9100] flex items-start justify-center bg-[color-mix(in_srgb,var(--ink)_50%,transparent)] p-3 pt-[10vh] backdrop-blur-sm sm:p-6 sm:pt-[12vh]" onClick={onClose} role="presentation">
       <div className="w-full max-w-lg rounded-[var(--radius)] bg-[var(--canvas)] shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Search the shop">
         <form onSubmit={submit} className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3">
           <Search size={18} className="shrink-0 text-[var(--muted)]" aria-hidden />
@@ -106,17 +107,18 @@ function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) 
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 function MobileMenu({ open, onClose, site, signedIn }: { open: boolean; onClose: () => void; site: SessionData["site"]; signedIn: boolean }) {
   useScrollLock(open);
   if (!open) return null;
-  return (
+  return createPortal(
     <>
-      <div className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm lg:hidden" onClick={onClose} aria-hidden="true" />
-      <div className="fixed inset-y-0 left-0 z-[61] w-full max-w-sm overflow-y-auto overscroll-contain bg-[var(--canvas)] shadow-2xl lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="fixed inset-0 z-[9000] bg-black/50 backdrop-blur-sm lg:hidden" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-y-0 left-0 z-[9001] w-full max-w-sm overflow-y-auto overscroll-contain bg-[var(--canvas)] shadow-2xl lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
         <div className="flex min-h-dvh flex-col p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between gap-3">
             <Mark logo={site.logo} name={site.name} />
@@ -141,7 +143,8 @@ function MobileMenu({ open, onClose, site, signedIn }: { open: boolean; onClose:
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
