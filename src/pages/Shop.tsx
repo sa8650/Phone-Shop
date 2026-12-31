@@ -34,7 +34,11 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
     return query.get("category") ?? "";
   }, [params.page, query, isSearch]);
 
-  const path = useMemo(() => `/products?${query.toString()}`, [query]);
+  const path = useMemo(() => {
+    const params = new URLSearchParams(query);
+    if (categorySlug && !params.has("category")) params.set("category", categorySlug);
+    return `/products?${params.toString()}`;
+  }, [query, categorySlug]);
   const { data, error, loading } = useAsync<Listed>((signal) => get<Listed>(path, signal), [path]);
   const title = isSearch ? (query.get("q") ? `Results for “${query.get("q")}”` : "Search") : data?.category?.name ?? "All products";
   useDocumentTitle(`${title} | ${site.name}`, data?.category?.description ?? undefined);

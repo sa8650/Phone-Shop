@@ -108,15 +108,16 @@ export async function sessionCounts(c: Ctx): Promise<{ cart: number; wishlist: n
 export interface PublicBanner {
   id: string; eyebrow: string; title: string; subtitle: string; alt: string; link: string; cta: string; tone: string;
   image: string | null; imageMobile: string | null;
+  visibleDesktop: boolean; visibleMobile: boolean;
 }
 
 /** The first active banner for a placement, used by the category and checkout strips. */
 export async function firstBanner(db: Ctx["var"]["db"], placement: string, now = Date.now()): Promise<PublicBanner | null> {
   const row = await db.one<{
     id: string; eyebrow: string; title: string; subtitle: string; alt_text: string; link: string; cta_label: string; tone: string;
-    image_key: string | null; image_mobile_key: string | null;
+    image_key: string | null; image_mobile_key: string | null; visible_desktop: number; visible_mobile: number;
   }>(
-    `SELECT b.id, b.eyebrow, b.title, b.subtitle, b.alt_text, b.link, b.cta_label, b.tone,
+    `SELECT b.id, b.eyebrow, b.title, b.subtitle, b.alt_text, b.link, b.cta_label, b.tone, b.visible_desktop, b.visible_mobile,
             m.object_key image_key, mm.object_key image_mobile_key
      FROM banners b LEFT JOIN media_assets m ON m.id = b.image_asset_id LEFT JOIN media_assets mm ON mm.id = b.image_mobile_asset_id
      WHERE b.is_active = 1 AND b.placement = ? AND (b.starts_at IS NULL OR b.starts_at <= ?) AND (b.ends_at IS NULL OR b.ends_at > ?)
@@ -127,5 +128,7 @@ export async function firstBanner(db: Ctx["var"]["db"], placement: string, now =
     link: row.link, cta: row.cta_label, tone: row.tone,
     image: row.image_key ? `/media/${row.image_key}` : null,
     imageMobile: row.image_mobile_key ? `/media/${row.image_mobile_key}` : null,
+    visibleDesktop: Boolean(row.visible_desktop),
+    visibleMobile: Boolean(row.visible_mobile),
   };
 }
