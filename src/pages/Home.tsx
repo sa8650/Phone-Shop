@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, BadgeCheck, Banknote, ChevronLeft, ChevronRight, PackageCheck, ShieldCheck } from "lucide-react";
 import { get, post } from "../lib/api";
-import { useAsync, useDocumentTitle } from "../lib/hooks";
+import { useAsync, useDocumentTitle, useMediaQuery } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import type { ProductCardData } from "../lib/types";
@@ -57,8 +57,21 @@ function BannerLink({ to, className, tabIndex, children }: { to: string; classNa
 
 /** One large carousel with two stacked side banners, all from the banner table. */
 function Hero({ section, categories }: { section: Section; categories: Category[] }) {
-  const slides = section.banners ?? [];
-  const sides = (section.sideBanners ?? []).slice(0, 2);
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const allSlides = section.banners ?? [];
+  // Filter slides based on viewport: a slide hidden for the current viewport is excluded
+  // from the carousel entirely, so dots/arrows/count stay consistent.
+  const slides = allSlides.filter((banner) => {
+    const showDesktop = banner.visibleDesktop !== false;
+    const showMobile = banner.visibleMobile !== false;
+    return isDesktop ? showDesktop : showMobile;
+  });
+  const allSides = section.sideBanners ?? [];
+  const sides = allSides.filter((banner) => {
+    const showDesktop = banner.visibleDesktop !== false;
+    const showMobile = banner.visibleMobile !== false;
+    return isDesktop ? showDesktop : showMobile;
+  }).slice(0, 2);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const region = useRef<HTMLDivElement>(null);
@@ -67,6 +80,12 @@ function Hero({ section, categories }: { section: Section; categories: Category[
   useEffect(() => {
     if (index >= count && count > 0) setIndex(0);
   }, [count, index]);
+
+  // Reset the carousel to the first slide whenever the viewport changes
+  // (the filtered slide list changes identity when isDesktop flips)
+  useEffect(() => {
+    setIndex(0);
+  }, [slides]);
 
   useEffect(() => {
     if (count < 2 || paused) return;
@@ -113,16 +132,11 @@ function Hero({ section, categories }: { section: Section; categories: Category[
           >
             <div className="relative aspect-[4/3] w-full sm:aspect-[16/9]">
               {count ? (
-                slides.map((banner, position) => {
-                  const showDesktop = banner.visibleDesktop !== false;
-                  const showMobile = banner.visibleMobile !== false;
-                  const vis = showDesktop && showMobile ? "" : showDesktop ? "hidden md:block" : showMobile ? "md:hidden" : "hidden";
-                  return (
-                  <div key={banner.id} className={cx("absolute inset-0 transition-opacity duration-500 ease-out", vis, position === index ? "z-10 opacity-100" : "pointer-events-none opacity-0")} aria-hidden={position !== index}>
+                slides.map((banner, position) => (
+                  <div key={banner.id} className={cx("absolute inset-0 transition-opacity duration-500 ease-out", position === index ? "z-10 opacity-100" : "pointer-events-none opacity-0")} aria-hidden={position !== index}>
                     {banner.link ? <BannerLink to={banner.link} className="block size-full" tabIndex={position === index ? 0 : -1}>{slideContent(banner)}</BannerLink> : <div className="size-full">{slideContent(banner)}</div>}
                   </div>
-                  );
-                })
+                ))
               ) : (
                 <div className="grid size-full place-items-center bg-[var(--ink)] p-6 text-center text-[var(--canvas)]">
                   <div>
@@ -170,6 +184,9 @@ function Hero({ section, categories }: { section: Section; categories: Category[
 }
 
 function HeroSide({ banner }: { banner: Banner }) {
+  const showDesktop = banner.visibleDesktop !== false;
+  const showMobile = banner.visibleMobile !== false;
+  const vis = showDesktop && showMobile ? "" : showDesktop ? "hidden md:block" : showMobile ? "md:hidden" : "hidden";
   const body = (
     <>
       {banner.image || banner.imageMobile ? (
@@ -189,7 +206,7 @@ function HeroSide({ banner }: { banner: Banner }) {
       </span>
     </>
   );
-  const className = "group relative block min-h-32 overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] transition-colors hover:border-[var(--ink)] lg:min-h-0 lg:flex-1";
+  const className = `group relative block min-h-32 overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--card)] transition-colors hover:border-[var(--ink)] lg:min-h-0 lg:flex-1 ${vis}`;
   return banner.link ? <BannerLink to={banner.link} className={className}>{body}</BannerLink> : <div className={className}>{body}</div>;
 }
 

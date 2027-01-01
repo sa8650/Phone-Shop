@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { SlidersHorizontal, X } from "lucide-react";
 import { get } from "../lib/api";
 import { useAsync, useDocumentTitle, useScrollLock } from "../lib/hooks";
@@ -22,7 +22,7 @@ interface Listed {
 }
 
 export function ShopPage({ search: isSearch }: { search?: boolean }) {
-  const params = useParams();
+  const location = useLocation();
   const [query, setQuery] = useSearchParams();
   const { shop, site } = useSession();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -30,15 +30,25 @@ export function ShopPage({ search: isSearch }: { search?: boolean }) {
 
   const categorySlug = useMemo(() => {
     if (isSearch) return query.get("category") ?? "";
-    if (params.page) return Object.entries(CATEGORY_PATHS).find(([, path]) => path === `/${params.page}`)?.[0] ?? "";
+    // Derive the category from the URL pathname so /smartphones, /laptops, etc. work correctly
+    const pathname = location.pathname.replace(/^\/|\/$/g, "");
+    if (pathname && pathname in CATEGORY_PATHS) return pathname;
     return query.get("category") ?? "";
-  }, [params.page, query, isSearch]);
+  }, [location.pathname, query, isSearch]);
 
   const path = useMemo(() => {
     const params = new URLSearchParams(query);
     if (categorySlug && !params.has("category")) params.set("category", categorySlug);
     return `/products?${params.toString()}`;
   }, [query, categorySlug]);
+  // Scroll to top when the category changes so the user sees the new results
+  const prevCategory = useRef(categorySlug);
+  useEffect(() => {
+    if (prevCategory.current !== categorySlug) {
+      prevCategory.current = categorySlug;
+      window.scrollTo({ top: 0 });
+    }
+  }, [categorySlug]);
   const { data, error, loading } = useAsync<Listed>((signal) => get<Listed>(path, signal), [path]);
   const title = isSearch ? (query.get("q") ? `Results for “${query.get("q")}”` : "Search") : data?.category?.name ?? "All products";
   useDocumentTitle(`${title} | ${site.name}`, data?.category?.description ?? undefined);

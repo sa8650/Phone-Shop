@@ -162,4 +162,19 @@ describe("catalog", () => {
     const updated = after.categories.find((c: { id: string }) => c.id === phones.id);
     expect(updated.specs.map((f: { key: string }) => f.key)).toContain("camera");
   });
+
+  it("keeps laptop products out of the smartphones list and vice-versa (regression)", async () => {
+    // freshProduct ignores categoryId/brandId, so use listProduct directly with overrides.
+    const laptop = await listProduct(world, admin, { name: "ThinkPad T14", categoryId: "cat_laptops", brandId: "brd_lenovo" });
+    const phone  = await listProduct(world, admin, { name: "Galaxy A15",   categoryId: "cat_smartphones", brandId: "brd_samsung" });
+    const view = world.visitor();
+    const smartphones = await view.ok("GET", "/products?category=smartphones&pageSize=60");
+    const laptops = await view.ok("GET", "/products?category=laptops&pageSize=60");
+    expect(smartphones.items.map((p: { id: string }) => p.id)).toContain(phone.id);
+    expect(smartphones.items.map((p: { id: string }) => p.id)).not.toContain(laptop.id);
+    expect(laptops.items.map((p: { id: string }) => p.id)).toContain(laptop.id);
+    expect(laptops.items.map((p: { id: string }) => p.id)).not.toContain(phone.id);
+  });
+
 });
+
