@@ -173,13 +173,13 @@ export function ProductEditorPage() {
         specs: Object.fromEntries(Object.entries(specs).filter(([, value]) => value.trim() !== "")),
       };
       if (creating) {
-        const created = await post<{ id: string }>("/admin/products", payload);
+        await post<{ id: string }>("/admin/products", payload);
         push(nextStatus === "published" ? "Product published" : "Product saved");
-        navigate(`/console/products/${created.id}`, { replace: true });
+        navigate("/console/products", { replace: true });
       } else {
         await put(`/admin/products/${id}`, payload);
         push(nextStatus === "published" ? "Product published" : "Changes saved");
-        detail.reload();
+        navigate("/console/products", { replace: true });
       }
     } catch (err) { setError(err instanceof Error ? err.message : "Could not save the product."); }
     finally { setBusy(false); }
